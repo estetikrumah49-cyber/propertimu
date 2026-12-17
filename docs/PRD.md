@@ -1,0 +1,662 @@
+# PRD — Website Agensi Properti
+
+> **Dokumen ini adalah sumber kebenaran (single source of truth) untuk Claude Code.**
+> Simpan sebagai `docs/PRD.md` di root proyek. Baca seluruh bagian 0 sebelum menulis kode apa pun.
+
+| | |
+|---|---|
+| **Nama proyek** | **Darsatara** — Website Agensi Properti |
+| **Versi dokumen** | 1.0 |
+| **Bahasa antarmuka** | Indonesia (kode, nama variabel, dan komentar kode: Inggris) |
+| **Model bisnis** | Agensi/perantara: pemilik menitipkan properti, **tim admin yang memasang listing** |
+
+---
+
+## 0. Aturan Kerja untuk Claude Code (WAJIB DIBACA)
+
+### 0.1 Cara bekerja
+
+1. **Kerjakan berurutan per milestone** (bagian 13). Jangan loncat ke milestone berikutnya sebelum *Definition of Done* milestone saat ini terpenuhi.
+2. **Satu sesi = satu task kecil** (kode `M2.3`, dan seterusnya). Jangan mengerjakan satu milestone penuh sekaligus. Pemilik proyek memakai paket langganan dengan batas pemakaian, jadi pekerjaan harus dipecah kecil dan selalu berakhir di kondisi yang stabil.
+3. **Mulai dengan rencana**: sebelum menulis kode, tulis rencana singkat (file yang akan dibuat/diubah, 5–10 baris), lalu tunggu persetujuan jika ada keputusan yang belum jelas.
+4. **Akhiri setiap task dengan**:
+   - `npm run lint` dan `npm run build` lolos tanpa error,
+   - commit git dengan pesan jelas (`feat: ...`, `fix: ...`, `chore: ...`),
+   - centang task yang selesai di **bagian 15 (Progress Tracker)**,
+   - ringkasan 3–5 baris: apa yang selesai, apa yang belum, dan langkah berikutnya.
+5. **Jangan menambah fitur di luar scope** (bagian 2). Jika menemukan ide bagus, catat di bagian 17 (Backlog), jangan langsung dibangun.
+6. **Jika ada hal ambigu atau data yang belum ada** (lihat bagian 16, Pertanyaan Terbuka), **tanyakan ke pemilik proyek**. Jangan mengarang nomor WhatsApp, nama brand, harga, atau data bisnis. Gunakan placeholder yang jelas, misalnya `6281234567890`, dan simpan di konfigurasi, bukan di-hardcode.
+
+### 0.2 Aturan teknis yang tidak boleh dilanggar
+
+- **TypeScript `strict: true`**. Tidak boleh memakai `any` tanpa alasan tertulis.
+- **Data internal pemilik tidak boleh bocor ke publik** (nama pemilik, kontak pemilik, harga minimal, komisi, dokumen). Lihat bagian 9.2.
+- **Semua input divalidasi di server** dengan Zod, termasuk input dari form admin.
+- **Jangan commit rahasia** (API key, password, `.env`). Sediakan `.env.example`.
+- **Jangan mengganti tech stack** (bagian 8) tanpa persetujuan pemilik.
+- **Jangan menambah dependensi berat** tanpa alasan. Sebutkan alasannya di pesan commit.
+- **Mobile-first**: rancang dan uji untuk layar 360 px dahulu, baru desktop.
+- **Gambar seed/dummy** harus memakai placeholder yang bebas hak cipta. Jangan mengunduh foto dari internet.
+- **Teks antarmuka bahasa Indonesia** yang natural, bukan terjemahan kaku.
+
+### 0.3 Tips hemat pemakaian (paket Pro)
+
+- Mulai sesi baru (`/clear`) setiap berpindah milestone agar konteks tidak membengkak.
+- Rujuk bagian PRD dengan nomor ("kerjakan M2.3 sesuai PRD bagian 5.2") daripada menempel ulang isi dokumen.
+- Jaga `CLAUDE.md` tetap pendek. Detail ada di PRD ini.
+- Gunakan plan mode untuk task yang menyentuh banyak file, lalu eksekusi setelah rencana disetujui.
+- Commit sering supaya pekerjaan aman jika sesi terhenti karena batas pemakaian.
+
+---
+
+## 1. Ringkasan Produk
+
+### 1.1 Visi
+Website tempat orang mencari **rumah, kavling, apartemen, villa, kontrakan, kos, dan cluster** untuk dibeli atau disewa, dengan listing yang **sudah dicek tim kami**, sehingga pengunjung percaya dan langsung menghubungi via WhatsApp.
+
+### 1.2 Model bisnis
+- Pemilik menitipkan properti ke agensi (lewat form atau kontak langsung).
+- Tim agensi survei, foto, mengumpulkan data dan dokumen, lalu **admin mengunggah listing**.
+- Calon pembeli/penyewa menghubungi lewat WhatsApp atau form. Tim agensi menindaklanjuti, bernegosiasi, dan menutup transaksi.
+- Pendapatan: **komisi** dari transaksi jual atau sewa.
+- **Pemilik tidak punya akun** di website. Bukan marketplace terbuka (lihat bagian 2.2).
+
+### 1.3 Pengguna
+| Peran | Tujuan |
+|---|---|
+| **Pencari properti** (publik) | Menemukan properti sesuai kebutuhan dan budget, lalu menghubungi agen dengan cepat |
+| **Pemilik properti** (publik, tanpa akun) | Menitipkan propertinya ke agensi dengan mudah |
+| **Staff** (login) | Mengelola listing dan menindaklanjuti calon pembeli/penyewa |
+| **Admin** (login) | Semua hal staff, ditambah kelola pengguna, komisi, dan pengaturan situs |
+
+### 1.4 Tujuan dan metrik sukses (3 bulan pertama setelah rilis)
+- Admin dapat membuat satu listing lengkap (dengan 8 foto) dalam **≤ 10 menit**.
+- Halaman publik memenuhi **Lighthouse mobile ≥ 85** (Performance) dan **≥ 90** (SEO, Accessibility).
+- Setiap listing terindeks Google (sitemap terkirim ke Search Console).
+- Seluruh pesan masuk (form + klik WhatsApp) tercatat dan terlihat di panel admin.
+
+---
+
+## 2. Ruang Lingkup
+
+### 2.1 Masuk scope (MVP, Fase 1)
+- Situs publik: beranda, pencarian + filter, detail properti, form titip properti, form hubungi, halaman statis.
+- Tombol WhatsApp di setiap listing dengan pesan otomatis.
+- Panel admin: manajemen listing, data pemilik (internal), leads, titipan properti, komisi dasar, pengaturan situs, manajemen staff.
+- SEO dasar (sitemap, metadata, structured data).
+- Arsitektur yang mendukung **ketujuh jenis properti**, dengan hanya jenis terpilih yang aktif saat peluncuran (lihat bagian 4).
+
+### 2.2 Di luar scope (JANGAN dibangun di Fase 1)
+- Registrasi/akun pemilik atau agen eksternal, serta marketplace terbuka.
+- Pembayaran online, booking online, dan kalender ketersediaan villa.
+- Chat internal, review/rating, dan notifikasi WhatsApp otomatis.
+- Simulasi KPR, kalkulator pajak, favorit/bandingkan, dan akun pengunjung.
+- Multi-bahasa, aplikasi mobile native, dan virtual tour 360°.
+
+Daftar ini dipetakan ke Fase 2 dan 3 di bagian 17.
+
+---
+
+## 3. User Stories (ringkas)
+
+**Pencari properti**
+- Sebagai pencari, saya ingin memfilter berdasarkan jenis, lokasi, dan harga agar cepat menemukan yang cocok.
+- Saya ingin melihat foto, lokasi di peta, dan spesifikasi lengkap sebelum menghubungi.
+- Saya ingin menekan satu tombol untuk chat WhatsApp dengan pesan yang sudah terisi nama properti.
+- Saya ingin tahu apakah properti sudah diverifikasi dan apakah masih tersedia.
+
+**Pemilik properti**
+- Sebagai pemilik, saya ingin mengisi form singkat untuk menitipkan properti tanpa harus membuat akun.
+
+**Staff/Admin**
+- Saya ingin menambah listing dengan form yang menyesuaikan jenis properti.
+- Saya ingin menyimpan data pemilik dan dokumen secara aman, terpisah dari data publik.
+- Saya ingin melihat siapa yang menghubungi, tertarik ke properti apa, dan sudah di-follow up atau belum.
+- Saya ingin mengubah status listing (tersedia, negosiasi, terjual/tersewa) dan mencatat komisi saat deal.
+
+---
+
+## 4. Jenis Properti
+
+Sistem mendukung 7 jenis. Aktif tidaknya tiap jenis diatur lewat konfigurasi, bukan perubahan kode.
+
+| Kode | Nama tampilan | Mode umum | Aktif saat peluncuran |
+|---|---|---|---|
+| `rumah` | Rumah | jual, sewa | **Default aktif** (konfirmasi pemilik) |
+| `kavling` | Kavling / Tanah | jual | **Default aktif** |
+| `kontrakan` | Kontrakan | sewa | **Default aktif** |
+| `kos` | Kos | sewa | **Default aktif** |
+| `apartemen` | Apartemen | jual, sewa | Nonaktif |
+| `villa` | Villa | jual, sewa (harian) | Nonaktif |
+| `cluster` | Cluster / Perumahan | jual | Nonaktif |
+
+**Persyaratan implementasi:**
+- Buat **registry jenis properti** di `src/lib/property-types/` (satu file per jenis) berisi: kode, label, mode yang diizinkan, skema Zod untuk `attributes`, definisi field form admin, dan definisi filter khusus jenis.
+- Konfigurasi `ENABLED_PROPERTY_TYPES` (env atau `site_settings`) menentukan jenis yang muncul di admin dan publik.
+- Menambah jenis baru = menambah satu file registry + mengaktifkannya. **Tidak boleh** ada percabangan `if (type === 'kos')` yang tersebar di banyak tempat.
+
+### 4.1 Atribut khusus per jenis (disimpan di `properties.attributes` JSONB)
+
+| Jenis | Atribut |
+|---|---|
+| **rumah** | `carports`, `electricity_watt`, `water_source` (pdam/sumur/keduanya), `orientation`, `furnished` (tidak/semi/full), `condition` (baru/bekas/renovasi), `year_built`, `kpr_available` |
+| **kavling** | `land_shape`, `road_width_m`, `frontage_m`, `soil_status` (matang/belum), `contour`, `zoning`, `has_siteplan`, *(harga per m² dihitung otomatis dari harga dan luas)* |
+| **kontrakan** | `deposit`, `min_rental_months`, `occupant_rule` (keluarga/karyawan/bebas), `pets_allowed`, `electricity_watt`, `water_source`, `payment_term` (bulanan/tahunan) |
+| **kos** | `gender` (putra/putri/campur), `bathroom` (dalam/luar), `ac`, `wifi`, `electricity_included`, `water_included`, `curfew` (teks, boleh kosong), `total_rooms`, `available_rooms`, `room_size_m2`, `deposit`, `parking`, `min_stay_months` |
+| **apartemen** | `tower`, `floor`, `unit_type` (studio/1BR/2BR/3BR), `furnished`, `service_charge_monthly`, `view`, `building_facilities` |
+| **villa** | `guest_capacity`, `has_pool`, `min_stay_nights`, `peak_season_price`, `checkin_time`, `checkout_time`, `house_rules` |
+| **cluster** | `developer_name`, `total_units`, `available_units`, `construction_status` (ready/inden/progres), `handover_date`, `promo`, `brochure_url`, `unit_types` (array: nama, luas tanah, luas bangunan, harga), `one_gate`, `security_24h` |
+
+---
+
+## 5. Kebutuhan Fungsional
+
+Format: `FR-xx` + kriteria penerimaan (*acceptance criteria*, AC).
+
+### 5.1 Situs publik
+
+**FR-01 Beranda `/`**
+- Hero dengan kotak pencarian cepat (mode jual/sewa, jenis, kota, tombol Cari).
+- Seksi: kategori jenis properti (hanya jenis aktif), listing unggulan (`is_featured`), listing terbaru, keunggulan agensi ("Listing terverifikasi", dll.), ajakan "Titip Properti Anda", dan tombol WhatsApp mengambang.
+- AC: LCP < 2,5 detik pada simulasi mobile; semua gambar memakai `next/image`.
+
+**FR-02 Pencarian & daftar listing**
+- Rute: `/dijual`, `/disewa`, `/dijual/[jenis]`, `/dijual/[jenis]/[kota]`, dan padanannya untuk `/disewa` (lihat bagian 10).
+- Filter: jenis, kota/kecamatan, rentang harga, luas tanah, luas bangunan, kamar tidur (minimal), kamar mandi (minimal), sertifikat, furnished, kata kunci, **ditambah filter khusus jenis dari registry** (contoh: kos → gender, kamar mandi dalam, AC), dan periode harga untuk sewa.
+- Urutan: terbaru, harga terendah, harga tertinggi, luas terbesar.
+- Hasil dirender **di server** (SSR) agar bisa diindeks. Filter tersinkron dengan **query string URL** agar bisa dibagikan.
+- Paginasi 12 listing per halaman.
+- Hanya listing berstatus `published` dan `negotiating` yang tampil. Properti `sold`/`rented` **tidak masuk daftar**, tetapi URL detailnya tetap hidup dengan banner "Sudah terjual/tersewa" (baik untuk SEO).
+- Tampilan kartu: foto sampul, badge (Terverifikasi, Unggulan, Negosiasi), harga terformat, judul, lokasi (kecamatan, kota), ringkasan spesifikasi sesuai jenis.
+- AC: keadaan kosong ("Belum ada properti yang cocok") ditampilkan dengan saran melonggarkan filter; ada skeleton loading.
+
+**FR-03 Detail properti**
+- Galeri foto (geser di mobile, lightbox), harga, badge status, spesifikasi umum dan khusus jenis, deskripsi, daftar fasilitas, sertifikat, peta lokasi, listing terkait (jenis + kota sama), serta tombol berbagi (salin tautan, WhatsApp).
+- **CTA lengket (sticky) di bawah layar mobile**: tombol WhatsApp dan Telepon.
+- Form "Tanya Properti Ini" (nama, nomor WhatsApp, pesan, persetujuan data pribadi).
+- Peta: Leaflet + OpenStreetMap. Jika `show_exact_location = false`, tampilkan **lingkaran area ±500 m**, bukan pin tepat.
+- Properti `sold`/`rented`: tampilkan banner, sembunyikan form, tampilkan CTA "Lihat properti serupa".
+- AC: nomor pemilik **tidak pernah** muncul; semua kontak mengarah ke nomor agensi/staff.
+
+**FR-04 WhatsApp CTA**
+- Tautan `https://wa.me/{nomor}?text={pesan}` dengan pesan: `Halo, saya tertarik dengan properti "{judul}" ({URL halaman}). Apakah masih tersedia?`
+- Nomor diambil dari staff yang ditugaskan (`assigned_to`); jika kosong, pakai nomor utama di `site_settings`.
+- Normalisasi nomor: `08xx` → `628xx`, buang spasi dan simbol.
+- Klik tombol menambah `wa_click_count` pada properti lewat endpoint ringan (non-blocking, tidak menunda pembukaan WhatsApp).
+
+**FR-05 Form hubungi (inquiry)**
+- Field: nama, nomor WhatsApp, email (opsional), pesan, checkbox persetujuan. Tersimpan di tabel `inquiries` dan muncul di admin.
+- Perlindungan spam: **honeypot field** + pembatasan laju (maks. 5 kiriman/jam per IP, simpan hash IP, bukan IP mentah).
+- Setelah kirim: pesan sukses dan tautan "Lanjutkan via WhatsApp".
+
+**FR-06 Titip Properti `/titip-properti`**
+- Form: nama, nomor WhatsApp, email (opsional), jenis properti, jual/sewa, kota, alamat singkat, perkiraan harga (opsional), deskripsi singkat, persetujuan data pribadi.
+- Tersimpan di `owner_submissions`. Spam protection sama seperti FR-05.
+- Halaman berisi penjelasan alur ("Anda titip → kami survei → kami pasarkan → deal") dan FAQ singkat.
+
+**FR-07 Halaman statis**: `/tentang`, `/kontak` (alamat, jam kerja, peta, WhatsApp), `/kebijakan-privasi`, `/syarat-ketentuan`. Isi awal berupa draf placeholder yang diberi catatan "perlu ditinjau konsultan hukum".
+
+**FR-08 Halaman error**: 404 dan 500 dengan tautan kembali dan pencarian. Properti tak ditemukan memunculkan 404 yang bermakna.
+
+### 5.2 Panel admin `/admin`
+
+**FR-10 Autentikasi**
+- Login email + password. Seluruh rute `/admin/*` dilindungi (middleware **dan** pengecekan di server tiap aksi). Sesi kedaluwarsa wajar. Tidak ada pendaftaran publik.
+- Admin pertama dibuat lewat script seed memakai variabel env (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`).
+
+**FR-11 Peran & izin**
+
+| Aksi | Admin | Staff |
+|---|---|---|
+| CRUD listing | ✅ semua | ✅ miliknya + yang ditugaskan |
+| Lihat data internal pemilik | ✅ | ✅ pada listing yang bisa diaksesnya |
+| Lihat/kelola leads | ✅ semua | ✅ yang ditugaskan + belum ditugaskan |
+| Komisi | ✅ | ❌ |
+| Kelola staff & pengaturan situs | ✅ | ❌ |
+| Hapus permanen | ✅ | ❌ (hanya arsip) |
+
+**FR-12 Daftar listing admin**: tabel dengan pencarian, filter status/jenis/mode/staff, urutkan, paginasi, aksi cepat (ubah status, unggulkan, arsipkan). Menampilkan jumlah dilihat dan klik WhatsApp.
+
+**FR-13 Form listing (buat/ubah)**
+- Form bertahap/tab: **Info Dasar → Lokasi → Spesifikasi → Foto → Data Internal → Publikasi**.
+- Field spesifikasi tampil dinamis sesuai jenis (dari registry, bagian 4).
+- Validasi dengan Zod (klien dan server). Simpan sebagai **draft** kapan saja.
+- **Syarat publikasi**: judul, jenis, mode, harga, kota, minimal 1 foto, serta koordinat. Jika kurang, tombol Publikasi menampilkan daftar yang belum lengkap.
+- Slug dibuat otomatis dari judul + `short_id` (lihat bagian 10).
+- Harga diisi dengan input yang memformat ribuan otomatis (`1.250.000.000`).
+- Pemilihan lokasi: pilih provinsi, kota, kecamatan, lalu **geser pin di peta** untuk koordinat.
+- Hapus bersifat **soft delete** (`deleted_at`) atau arsip.
+
+**FR-14 Unggah foto**
+- Unggah banyak file sekaligus (seret-lepas atau pilih), maksimal 20 foto per listing, 10 MB per file sebelum kompresi.
+- **Kompresi di browser** sebelum unggah (maks. 1600 px sisi terpanjang, WebP/JPEG kualitas ±80).
+- Atur urutan dengan seret, tandai foto sampul, isi teks alternatif (opsional), hapus foto. Tampilkan progres unggah.
+- Simpan di bucket publik `property-images`.
+
+**FR-15 Data internal (tidak publik)**
+- **Pemilik**: pilih dari daftar pemilik atau buat baru (nama, telepon, email, catatan). Satu pemilik dapat memiliki banyak properti.
+- **Detail kesepakatan** (tabel `property_internal`): harga minimal, persentase komisi, jenis perjanjian (eksklusif/non-eksklusif), tanggal mulai dan berakhir, catatan internal.
+- **Dokumen**: unggah sertifikat, PBB, PBG/IMB, KTP, dll. ke bucket **privat** `owner-documents`. Akses lewat *signed URL* berumur pendek.
+
+**FR-16 Status listing**: `draft → published → negotiating → sold | rented`, plus `archived`. Mengubah ke `sold`/`rented` membuka dialog pencatatan komisi (FR-19), yang boleh dilewati lalu diisi kemudian. Jika `published_at` kosong, isi saat pertama kali dipublikasikan.
+
+**FR-17 Leads/inquiries**
+- Daftar pesan masuk dengan filter status dan properti, serta pencarian.
+- Status: `baru → dihubungi → survei → negosiasi → deal | batal`.
+- Detail lead: data kontak, properti terkait (tautan), pesan, **catatan aktivitas** (riwayat berurutan, siapa menulis dan kapan), penugasan ke staff, tombol "Buka WhatsApp" dengan pesan pembuka.
+- Penanda "Belum ditindaklanjuti > 24 jam" pada lead berstatus `baru`.
+- Badge jumlah lead baru di menu.
+
+**FR-18 Titipan properti**
+- Daftar kiriman dari form Titip Properti dengan status `baru → dihubungi → disurvei → diterima | ditolak`.
+- Tombol **"Jadikan listing draft"**: membuat properti draft dan data pemilik dari kiriman, lalu membuka form listing.
+
+**FR-19 Komisi (khusus admin)**
+- Catatan per transaksi: properti, harga deal, persentase komisi, nominal (dihitung otomatis, boleh diubah), tanggal closing, status (`pending`/`dibayar`), catatan.
+- Daftar dan ringkasan sederhana (total komisi bulan ini, tahun ini, dan yang belum dibayar). Ekspor CSV.
+
+**FR-20 Pengaturan situs (khusus admin)**: nama brand, logo, nomor WhatsApp utama, telepon, email, alamat, jam kerja, tautan media sosial, jenis properti aktif, teks hero beranda, ID Google Analytics (opsional).
+
+**FR-21 Manajemen staff (khusus admin)**: tambah/nonaktifkan staff (nama, email, telepon WhatsApp, peran), reset password lewat email. Staff nonaktif tidak bisa login tetapi riwayatnya tetap ada.
+
+**FR-22 Dashboard admin `/admin`**: kartu ringkas (listing aktif per status, lead baru, titipan baru, listing yang dilihat paling banyak 30 hari terakhir) dan daftar "perlu tindakan" (lead lama belum dihubungi, listing draft menggantung).
+
+---
+
+## 6. Model Data
+
+Database: **PostgreSQL**. Nama tabel dan kolom `snake_case`. Semua tabel punya `id` (UUID), `created_at`, `updated_at`. Definisikan di `prisma/schema.prisma`.
+
+### 6.1 Enum
+- `ListingMode`: `jual`, `sewa`
+- `PropertyType`: `rumah`, `kavling`, `apartemen`, `villa`, `kontrakan`, `kos`, `cluster`
+- `PropertyStatus`: `draft`, `published`, `negotiating`, `sold`, `rented`, `archived`
+- `PricePeriod`: `sekali` (untuk jual), `harian`, `bulanan`, `tahunan`
+- `Certificate`: `shm`, `hgb`, `hpl`, `ajb`, `girik`, `strata_title`, `lainnya`
+- `UserRole`: `admin`, `staff`
+- `LeadStatus`: `baru`, `dihubungi`, `survei`, `negosiasi`, `deal`, `batal`
+- `SubmissionStatus`: `baru`, `dihubungi`, `disurvei`, `diterima`, `ditolak`
+
+### 6.2 Tabel
+
+**`profiles`**: `id` (= id user di Supabase Auth), `full_name`, `phone_wa`, `role`, `is_active`.
+
+**`owners`** *(internal)*: `full_name`, `phone`, `email`, `notes`.
+
+**`properties`** *(data publik)*
+- Identitas: `short_id` (unik, 8 karakter), `slug`, `title`, `description`
+- Klasifikasi: `listing_mode`, `property_type`, `status`
+- Harga: `price` (BigInt, rupiah), `price_period`, `price_negotiable` (bool)
+- Lokasi: `province`, `city`, `district`, `address_public` (teks area, mis. "Jl. Margonda, Beji"), `latitude`, `longitude`, `show_exact_location` (default `false`)
+- Spesifikasi umum *(kolom terindeks untuk filter)*: `land_area_m2`, `building_area_m2`, `bedrooms`, `bathrooms`, `certificate`
+- Fleksibel: `attributes` (JSONB, divalidasi per jenis), `facilities` (array teks)
+- Penanda: `is_featured`, `is_verified`, `verified_at`
+- Relasi: `owner_id`, `assigned_to` (→ profiles), `created_by` (→ profiles), `cover_image_id`
+- Statistik: `view_count`, `wa_click_count`
+- Waktu: `published_at`, `deleted_at`
+- Indeks: `(status, listing_mode, property_type, city)`, `price`, `published_at`, `short_id`
+
+**`property_internal`** *(1:1 dengan properties, TIDAK pernah dikirim ke publik)*: `property_id`, `address_full`, `min_price`, `commission_percent`, `agreement_type` (eksklusif/non_eksklusif), `agreement_start`, `agreement_end`, `internal_notes`.
+
+**`property_images`**: `property_id`, `storage_path`, `alt_text`, `sort_order`, `width`, `height`.
+
+**`owner_documents`**: `property_id`, `doc_type` (sertifikat/pbb/pbg/ktp/lainnya), `storage_path` (bucket privat), `file_name`, `uploaded_by`.
+
+**`inquiries`**: `property_id` (nullable), `name`, `phone`, `email`, `message`, `status`, `assigned_to`, `consent_given_at`, `ip_hash`, `source_url`.
+
+**`inquiry_notes`**: `inquiry_id`, `author_id`, `body`.
+
+**`owner_submissions`**: `name`, `phone`, `email`, `property_type`, `listing_mode`, `city`, `address_text`, `expected_price`, `description`, `status`, `converted_property_id`, `consent_given_at`, `ip_hash`.
+
+**`commissions`**: `property_id`, `inquiry_id` (nullable), `deal_price`, `commission_percent`, `commission_amount`, `closed_at`, `status` (pending/dibayar), `notes`.
+
+**`site_settings`**: `key` (unik), `value` (JSONB).
+
+**`rate_limits`**: `key`, `count`, `window_start` (untuk pembatasan laju form tanpa layanan eksternal).
+
+### 6.3 Aturan data
+- Harga selalu disimpan sebagai **integer rupiah** tanpa desimal.
+- Nomor telepon disimpan dalam format E.164 tanpa plus (`62812…`).
+- Kolom di `properties` hanya boleh berisi data yang aman untuk publik. Data sensitif hanya di `property_internal`, `owners`, dan `owner_documents`.
+
+---
+
+## 7. Format Tampilan Data (helper wajib + unit test)
+
+Buat di `src/lib/format.ts` dan **uji dengan Vitest**:
+
+| Fungsi | Contoh |
+|---|---|
+| `formatPrice(850_000, 'bulanan')` | `Rp 850 Ribu / bulan` |
+| `formatPrice(2_500_000, 'bulanan')` | `Rp 2,5 Juta / bulan` |
+| `formatPrice(850_000_000, 'sekali')` | `Rp 850 Juta` |
+| `formatPrice(1_250_000_000, 'sekali')` | `Rp 1,25 Miliar` |
+| `formatPriceFull(1_250_000_000)` | `Rp 1.250.000.000` |
+| `formatArea(120)` | `120 m²` |
+| `normalizePhone('0812-3456 789')` | `628123456789` |
+| `buildWhatsAppUrl(number, message)` | `https://wa.me/628…?text=…` |
+| `pricePerM2(price, area)` | dipakai khusus kavling |
+
+---
+
+## 8. Arsitektur & Tech Stack (default, berubah hanya atas persetujuan pemilik)
+
+| Lapisan | Pilihan | Catatan |
+|---|---|---|
+| Framework | **Next.js** (App Router, versi stabil terbaru) + **TypeScript** | SSR/ISR untuk SEO |
+| UI | **Tailwind CSS** + **shadcn/ui** + ikon `lucide-react` | |
+| Form & validasi | `react-hook-form` + **Zod** | Skema dipakai bersama klien dan server |
+| Database | **PostgreSQL** via **Supabase** (region Singapura) | |
+| ORM | **Prisma** | Skema dan migrasi |
+| Auth | **Supabase Auth** (email + password) | Hanya untuk admin/staff |
+| Storage | **Supabase Storage**: `property-images` (publik), `owner-documents` (privat) | |
+| Peta | **Leaflet** + OpenStreetMap (`react-leaflet`, dimuat dinamis tanpa SSR) | Gratis. Google Maps opsional di fase lanjut |
+| Pengujian | **Vitest** (unit), **Playwright** (smoke test alur utama) | |
+| Hosting | Vercel (atau alternatif sepadan) + Supabase | Periksa ketentuan paket untuk penggunaan komersial |
+| Email (opsional, M5) | Resend atau SMTP biasa | Notifikasi lead baru ke admin |
+
+### 8.1 Prinsip arsitektur
+- **Semua akses database dilakukan di sisi server** (Server Components, Server Actions, Route Handlers). Klien tidak mengakses tabel langsung.
+- Aktifkan **Row Level Security** di semua tabel dengan kebijakan *deny-all* untuk peran anonim, sebagai lapis pertahanan tambahan.
+- Query publik **harus memakai whitelist kolom** (`select` eksplisit), tidak boleh `select *` dari `properties` yang di-join dengan tabel internal.
+- Pemisahan lapisan: `lib/db` (akses data), `lib/services` (logika bisnis), komponen UI tidak memanggil Prisma langsung.
+- Halaman publik memakai **ISR/cache** dengan revalidasi saat admin menyimpan listing (`revalidatePath`/`revalidateTag`).
+
+### 8.2 Struktur folder yang diharapkan
+```
+.
+├─ CLAUDE.md
+├─ README.md
+├─ docs/
+│  ├─ PRD.md
+│  └─ PANDUAN-ADMIN.md          (dibuat di M6)
+├─ prisma/
+│  ├─ schema.prisma
+│  └─ seed.ts
+├─ src/
+│  ├─ app/
+│  │  ├─ (public)/              beranda, dijual/, disewa/, titip-properti/, tentang/, kontak/, dst.
+│  │  ├─ admin/                 login/, (panel)/properti, leads, titipan, komisi, staff, pengaturan
+│  │  ├─ api/                   track/wa-click, dst.
+│  │  ├─ sitemap.ts
+│  │  └─ robots.ts
+│  ├─ components/               ui/, layout/, property/, admin/, forms/
+│  ├─ lib/
+│  │  ├─ property-types/        registry per jenis (bagian 4)
+│  │  ├─ validators/            skema Zod
+│  │  ├─ services/              logika bisnis
+│  │  ├─ supabase/              klien server/browser
+│  │  ├─ auth.ts, db.ts, format.ts, whatsapp.ts, slug.ts, rate-limit.ts
+│  └─ middleware.ts
+├─ tests/                       unit + e2e
+└─ .env.example
+```
+
+### 8.3 Variabel lingkungan (`.env.example`)
+```
+DATABASE_URL=
+DIRECT_URL=
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+ENABLED_PROPERTY_TYPES=rumah,kavling,kontrakan,kos
+SEED_ADMIN_EMAIL=
+SEED_ADMIN_PASSWORD=
+NEXT_PUBLIC_GA_ID=
+```
+
+---
+
+## 9. Keamanan & Privasi
+
+### 9.1 Umum
+- Validasi Zod di server untuk semua mutasi. Escape/sanitasi teks deskripsi (jangan render HTML mentah).
+- Cookie sesi `httpOnly`, `secure`, `sameSite=lax`. Header keamanan dasar (CSP yang wajar, `X-Content-Type-Options`, `Referrer-Policy`).
+- Pembatasan laju pada form publik dan endpoint login.
+- Unggahan: validasi tipe MIME dan ukuran di server, nama file diacak.
+- Jangan log data pribadi (nomor telepon, isi pesan) ke konsol produksi.
+
+### 9.2 Data internal pemilik (kritis)
+- Tabel `owners`, `property_internal`, `owner_documents`, `commissions` **tidak boleh** muncul di respons halaman publik atau endpoint publik.
+- Tambahkan **tes otomatis** yang memastikan respons/props halaman detail publik tidak memuat kata kunci seperti `min_price`, `commission`, `owner`, `internal`.
+- Dokumen pemilik hanya lewat *signed URL* berumur pendek, dan hanya untuk pengguna terautentikasi yang berhak.
+
+### 9.3 Privasi data pribadi
+- Setiap form publik memiliki **checkbox persetujuan** pengolahan data pribadi dengan tautan ke Kebijakan Privasi. Catat waktu persetujuan.
+- Simpan hash IP, bukan IP mentah.
+- Siapkan halaman Kebijakan Privasi yang menjelaskan data apa yang dikumpulkan dan tujuannya (mengacu pada UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi). **Teks final harus ditinjau konsultan hukum.**
+
+---
+
+## 10. URL & SEO
+
+### 10.1 Struktur URL (huruf kecil, kebab-case)
+```
+/                                              Beranda
+/dijual                                        Semua yang dijual
+/dijual/{jenis}                                /dijual/rumah
+/dijual/{jenis}/{kota}                         /dijual/rumah/depok
+/dijual/{jenis}/{kota}/{slug}                  Detail: /dijual/rumah/depok/rumah-2-lantai-dekat-stasiun-a1b2c3d4
+/disewa  ... (pola sama)
+/titip-properti   /tentang   /kontak   /kebijakan-privasi   /syarat-ketentuan
+/admin/...                                     (noindex)
+```
+- `slug` = judul yang di-slug-kan + `-` + `short_id`. Pencarian detail memakai `short_id` (bagian akhir slug), jadi judul yang berubah tidak merusak tautan.
+- Jika slug di URL berbeda dengan slug terbaru, **redirect 301** ke URL kanonik.
+- Segmen dinamis `[mode]` **harus divalidasi** (`dijual`/`disewa`, selain itu `notFound()`) dan tidak boleh bentrok dengan rute statis seperti `/tentang` atau `/admin`.
+
+### 10.2 Persyaratan SEO
+- `generateMetadata` di setiap halaman: judul unik (format `{Judul} | {Brand}`), deskripsi, canonical, Open Graph + Twitter card (gambar sampul listing).
+- `sitemap.xml` dinamis (halaman statis, kategori, semua listing publik) dan `robots.txt` (blokir `/admin`).
+- **JSON-LD** di halaman detail (schema.org `RealEstateListing`/`Offer` dengan harga, lokasi, gambar) dan `BreadcrumbList`.
+- Heading hierarki benar (satu `h1` per halaman), teks alternatif gambar, tautan internal ke listing terkait.
+- Halaman filter dengan kombinasi acak (query string) memakai `canonical` ke halaman dasar atau `noindex`, agar tidak menimbulkan duplikasi.
+
+---
+
+## 11. Desain & UX
+
+- **Mobile-first**, kontainer maks. ±1200 px di desktop. Target sentuh ≥ 44 px.
+- Kesan: **tepercaya, bersih, hangat**. Hindari tampilan templat generik. Foto properti adalah pusat perhatian.
+- Palet: satu warna utama + satu warna aksen + netral. **Tanyakan warna/logo brand ke pemilik** (bagian 16). Sebelum ada, pakai palet netral dengan aksen hijau tua atau biru tua, ditempatkan sebagai *design tokens* (variabel CSS/Tailwind) agar mudah diganti.
+- Tipografi: satu font sans yang nyaman dibaca (via `next/font`), ukuran dasar 16 px.
+- Komponen konsisten lewat shadcn/ui. Sediakan status *loading* (skeleton), *empty*, dan *error* di setiap daftar.
+- Aksesibilitas: kontras WCAG AA, navigasi keyboard, label form, `alt` gambar, fokus terlihat.
+- Admin: fungsional dan cepat, tabel yang dapat dipakai di tablet. Tidak perlu mewah, yang penting efisien.
+- Gunakan **Bahasa Indonesia** dengan sapaan konsisten ("Anda"). Contoh microcopy: "Hubungi via WhatsApp", "Titip Properti Anda", "Properti ini sudah terjual".
+
+---
+
+## 12. Persyaratan Non-Fungsional
+
+| Aspek | Target |
+|---|---|
+| Performa | Lighthouse mobile Performance ≥ 85; LCP < 2,5 s; CLS < 0,1 |
+| Gambar | `next/image`, `sizes` benar, lazy loading, format modern |
+| SEO | Lighthouse SEO ≥ 90 |
+| Aksesibilitas | Lighthouse Accessibility ≥ 90 |
+| Kompatibilitas | Chrome, Safari (iOS), Firefox, Edge dua versi terakhir; layar 360 px sampai desktop |
+| Keandalan | Backup database terjadwal (aktifkan di Supabase); halaman error ramah |
+| Kualitas kode | ESLint + Prettier, TypeScript strict, tanpa peringatan build |
+| Observabilitas | Log error server; (opsional) Sentry |
+| Analitik | GA4 atau Plausible via env, hanya aktif jika ID diisi |
+
+---
+
+## 13. Roadmap Implementasi (Milestone & Task)
+
+> Tiap task dirancang muat dalam **satu sesi kerja**. Kerjakan berurutan. Setiap task: lint + build lolos → commit → centang di bagian 15.
+
+### M0 — Fondasi Proyek
+- **M0.1** Inisialisasi Next.js + TypeScript + Tailwind + ESLint + Prettier; pasang shadcn/ui; susun struktur folder (8.2); `.env.example`; `README.md` berisi cara menjalankan; buat `CLAUDE.md` (lihat Lampiran A).
+- **M0.2** Layout publik dasar (header, footer, navigasi mobile), design tokens, font, komponen dasar. Tambahkan `src/lib/format.ts` + **unit test** (bagian 7).
+- **M0.3** Pasang Prisma + koneksi Supabase; tanyakan kredensial ke pemilik bila belum ada. Siapkan `ENABLED_PROPERTY_TYPES`.
+- **DoD M0**: `npm run dev`, `lint`, `build`, `test` semua berjalan; halaman beranda kosong tampil dengan layout.
+
+### M1 — Database, Auth, Seed
+- **M1.1** Tulis `schema.prisma` sesuai bagian 6, jalankan migrasi, aktifkan RLS deny-all (SQL migrasi).
+- **M1.2** Registry jenis properti (bagian 4) dengan skema Zod dan definisi field/filter untuk **jenis yang aktif**.
+- **M1.3** Auth admin (login/logout), middleware pelindung `/admin`, helper `requireRole()`, script seed admin.
+- **M1.4** Bucket storage + helper unggah/hapus + *signed URL*; script seed **12 listing dummy** (campuran jenis aktif, ditandai `[DUMMY]` pada judul, gambar placeholder).
+- **DoD M1**: login admin berhasil; data seed terlihat lewat Prisma Studio; rute `/admin` menolak pengguna tanpa sesi.
+
+### M2 — Admin: Manajemen Listing
+- **M2.1** Daftar listing admin (FR-12) + kerangka layout admin (sidebar, header).
+- **M2.2** Form listing tab **Info Dasar + Spesifikasi dinamis** (FR-13, tanpa foto/peta), simpan draft, validasi, slug + `short_id`.
+- **M2.3** Unggah foto (FR-14): kompresi, urut, sampul, hapus.
+- **M2.4** Lokasi: pemilihan wilayah + peta Leaflet dengan pin yang bisa digeser, opsi `show_exact_location`.
+- **M2.5** Data internal (FR-15): pemilik, kesepakatan, dokumen privat.
+- **M2.6** Status & publikasi (FR-16) dengan validasi syarat publikasi, unggulan/verified, soft delete/arsip, revalidasi cache.
+- **DoD M2**: admin dapat membuat listing lengkap dari nol, mempublikasikannya, lalu mengubah statusnya. Staff hanya melihat yang berhak.
+
+### M3 — Situs Publik
+- **M3.1** Beranda (FR-01) dengan data nyata dari database.
+- **M3.2** Halaman daftar + filter + urutan + paginasi (FR-02), SSR dan sinkron query string.
+- **M3.3** Halaman detail (FR-03): galeri, spesifikasi per jenis, peta, listing terkait, status sold/rented.
+- **M3.4** CTA WhatsApp + CTA sticky mobile + penghitung klik (FR-04), penghitung `view_count`.
+- **DoD M3**: alur pencari "beranda → filter → detail → klik WhatsApp" berjalan mulus di layar 360 px.
+
+### M4 — Leads & Titip Properti
+- **M4.1** Form inquiry di detail properti (FR-05) + honeypot + rate limit + tersimpan.
+- **M4.2** Halaman admin leads (FR-17): daftar, detail, status, catatan aktivitas, penugasan.
+- **M4.3** Form `/titip-properti` publik (FR-06) + penyimpanan.
+- **M4.4** Admin titipan properti (FR-18) + tombol "Jadikan listing draft".
+- **DoD M4**: pesan dari pengunjung muncul di admin; titipan bisa diubah menjadi draft listing.
+
+### M5 — Komisi, Pengaturan, SEO, Polesan
+- **M5.1** Komisi (FR-19) + dialog saat status jadi sold/rented + ekspor CSV.
+- **M5.2** Pengaturan situs (FR-20) dan manajemen staff (FR-21).
+- **M5.3** Dashboard admin (FR-22).
+- **M5.4** SEO (bagian 10.2): metadata, sitemap, robots, JSON-LD, halaman statis (FR-07), halaman error (FR-08).
+- **M5.5** Polesan: skeleton/empty state, aksesibilitas, optimasi gambar, analitik opsional, notifikasi email lead baru (opsional).
+- **DoD M5**: seluruh FR terpenuhi; Lighthouse sesuai target di bagian 12.
+
+### M6 — QA & Peluncuran
+- **M6.1** Tes: unit (format, validator, filter) dan **Playwright smoke test** (alur pencari, kirim inquiry, login admin, buat listing). Tes kebocoran data internal (9.2).
+- **M6.2** Audit keamanan sesuai bagian 9; audit Lighthouse; perbaiki temuan.
+- **M6.3** Siapkan produksi: proyek Supabase produksi, variabel env, deploy, domain, HTTPS, hapus seed dummy, buat admin sungguhan.
+- **M6.4** Tulis `docs/PANDUAN-ADMIN.md` (bahasa Indonesia, langkah bergambar sederhana: cara menambah listing, mengelola leads, mencatat komisi); daftarkan ke Google Search Console dan kirim sitemap.
+- **DoD M6**: situs live di domain pemilik; panduan admin selesai; checklist peluncuran (bagian 14) tercentang.
+
+---
+
+## 14. Checklist Pengujian & Peluncuran
+
+**Fungsional**
+- [ ] Buat, ubah, publikasi, dan arsipkan listing untuk tiap jenis aktif
+- [ ] Filter dan urutan menghasilkan data benar; URL dapat dibagikan
+- [ ] Listing `sold`/`rented` tidak muncul di daftar, tetapi URL detail masih terbuka dengan banner
+- [ ] Tombol WhatsApp menyertakan judul dan URL yang benar; nomor ternormalisasi
+- [ ] Form inquiry dan titip properti tersimpan, tahan spam (honeypot + rate limit)
+- [ ] Alur lead: status, catatan, penugasan
+- [ ] Peran staff vs admin sesuai tabel FR-11
+
+**Keamanan**
+- [ ] Tidak ada data internal di HTML/JSON halaman publik (tes otomatis lulus)
+- [ ] `/admin/*` tidak bisa diakses tanpa login; aksi server mengecek peran
+- [ ] Bucket dokumen privat tidak dapat diakses tanpa *signed URL*
+- [ ] Tidak ada rahasia di repositori; `.env.example` lengkap
+
+**Kualitas**
+- [ ] Lighthouse mobile memenuhi target di halaman beranda, daftar, dan detail
+- [ ] Teruji di layar 360 px, tablet, desktop; Safari iOS dan Chrome Android
+- [ ] Semua halaman punya metadata, sitemap valid, robots benar
+- [ ] Halaman 404/500 berfungsi
+- [ ] Data dummy sudah dihapus; kebijakan privasi dan syarat dari pemilik/konsultan hukum sudah terpasang
+
+---
+
+## 15. Progress Tracker (Claude Code wajib memperbarui)
+
+- [ ] **M0** Fondasi: [ ] M0.1  [ ] M0.2  [ ] M0.3
+- [ ] **M1** Database/Auth: [ ] M1.1  [ ] M1.2  [ ] M1.3  [ ] M1.4
+- [ ] **M2** Admin listing: [ ] M2.1  [ ] M2.2  [ ] M2.3  [ ] M2.4  [ ] M2.5  [ ] M2.6
+- [ ] **M3** Situs publik: [ ] M3.1  [ ] M3.2  [ ] M3.3  [ ] M3.4
+- [ ] **M4** Leads & titip: [ ] M4.1  [ ] M4.2  [ ] M4.3  [ ] M4.4
+- [ ] **M5** Komisi/SEO/polesan: [ ] M5.1  [ ] M5.2  [ ] M5.3  [ ] M5.4  [ ] M5.5
+- [ ] **M6** QA & rilis: [ ] M6.1  [ ] M6.2  [ ] M6.3  [ ] M6.4
+
+**Catatan keputusan & masalah terbuka** *(tambahkan di sini selama pengerjaan)*:
+- —
+
+---
+
+## 16. Pertanyaan Terbuka untuk Pemilik Proyek
+
+Claude Code **menanyakan ini di awal M0** dan mencatat jawabannya di bagian ini. Sebelum dijawab, pakai placeholder.
+
+1. Nama brand, logo, dan warna utama?
+   - **Jawaban (18 Des 2026): nama brand = Darsatara** (Sanskerta: *darśa* "pandangan" + *tārā* "bintang"). Simpan di `site_settings` (kunci `brand_name`), jangan di-hardcode. Logo dan warna utama: belum ada, tetap pakai placeholder.
+2. Jenis properti apa yang aktif saat peluncuran? (default: rumah, kavling, kontrakan, kos)
+3. Area cakupan awal (kota/kecamatan apa saja)?
+4. Nomor WhatsApp utama, telepon, email, alamat kantor, dan jam kerja?
+5. Berapa staff yang akan memakai panel admin, dan apakah tiap staff punya nomor WhatsApp sendiri?
+6. Persentase komisi standar (jual dan sewa)?
+7. Apakah alamat lengkap boleh tampil di publik, atau hanya area (default: hanya area)?
+8. Domain yang akan dipakai dan apakah sudah dimiliki?
+9. Preferensi hosting dan anggaran bulanan?
+10. Apakah sudah ada teks Kebijakan Privasi dan Syarat & Ketentuan?
+11. Apakah ada contoh data listing nyata (3–5 properti) untuk menggantikan data dummy?
+
+---
+
+## 17. Backlog Fase 2 & 3 (JANGAN dibangun sekarang, tetapi jangan dihalangi oleh desain)
+
+**Fase 2: Penguatan**
+- Favorit dan bandingkan properti (tanpa akun, via penyimpanan lokal), simulasi KPR, kalkulator biaya notaris dan BPHTB
+- Notifikasi email/WhatsApp otomatis untuk properti baru sesuai kriteria
+- Artikel/blog untuk SEO, watermark foto, jadwal survei dengan kalender
+- Laporan lebih lengkap (konversi lead → deal, kinerja per staff)
+
+**Fase 3: Ekspansi**
+- Peran `mitra_agen` dengan dashboard unggah listing sendiri (moderasi admin)
+- Booking dan pembayaran online untuk villa/kos/kontrakan (Midtrans/Xendit), kalender ketersediaan
+- Chat internal, review dan rating, virtual tour, multi-bahasa (ID/EN)
+- Paket listing premium bila berkembang menjadi marketplace
+
+**Implikasi desain sekarang:** gunakan `UserRole` sebagai enum yang mudah ditambah, `created_by` di setiap listing, dan layer `services` yang terpisah dari UI.
+
+---
+
+## Lampiran A — Isi `CLAUDE.md` yang disarankan (tempel di root proyek, jaga tetap pendek)
+
+```markdown
+# Proyek: Website Agensi Properti
+
+Sumber kebenaran: docs/PRD.md. Baca bagian 0 dahulu.
+
+## Perintah
+- npm run dev | lint | build | test
+
+## Aturan inti
+- Kerjakan satu task (mis. M2.3) per sesi, sesuai urutan di PRD bagian 13.
+- Akhiri task: lint + build lolos, commit, centang progress di PRD bagian 15, beri ringkasan.
+- Jangan tambah fitur di luar scope PRD bagian 2. Ide baru: catat di bagian 17.
+- TypeScript strict. Validasi Zod di server. Akses DB hanya di server.
+- Data pemilik/internal TIDAK boleh bocor ke publik (PRD 9.2).
+- Jangan commit rahasia. Jangan ganti tech stack tanpa izin.
+- UI berbahasa Indonesia; kode, variabel, dan komentar berbahasa Inggris.
+- Jika data bisnis belum ada (nama brand, nomor WA, dll.), tanyakan atau pakai placeholder, jangan mengarang.
+```
+
+## Lampiran B — Prompt pembuka sesi (tempel ke Claude Code)
+
+**Sesi pertama:**
+```
+Baca docs/PRD.md bagian 0, 1, 2, 8, dan 13. Lalu kerjakan M0.1.
+Mulai dengan rencana singkat dan tanyakan pertanyaan terbuka di bagian 16 yang
+dibutuhkan untuk M0. Setelah selesai, ikuti aturan penutup task di bagian 0.1.
+```
+
+**Sesi berikutnya (ganti kode task):**
+```
+Lanjutkan proyek. Cek bagian 15 (progress) di docs/PRD.md untuk melihat posisi terakhir,
+lalu kerjakan task M2.3 sesuai bagian 5 dan 13. Buat rencana singkat dulu.
+```
+
+**Jika sesi terputus di tengah task:**
+```
+Cek git status dan git log, bandingkan dengan progress tracker di docs/PRD.md,
+lalu ringkas apa yang sudah dan belum selesai pada task yang terputus. Lanjutkan dari situ.
+```
