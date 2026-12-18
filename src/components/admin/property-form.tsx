@@ -46,9 +46,11 @@ type Props = {
   typeCodes: PropertyTypeCode[];
   staff: { id: string; fullName: string }[] | null;
   submitLabel: string;
+  /** Photo manager; only available once the listing exists (edit page). */
+  photos?: React.ReactNode;
 };
 
-type Tab = "info" | "spesifikasi";
+type Tab = "info" | "spesifikasi" | "foto";
 type FormApi = UseFormReturn<PropertyFormValues, unknown, PropertyFormValues>;
 
 const INFO_FIELDS = new Set([
@@ -64,7 +66,6 @@ const INFO_FIELDS = new Set([
 
 const UPCOMING_TABS = [
   { value: "lokasi", label: "Lokasi", after: "info" },
-  { value: "foto", label: "Foto", after: "spesifikasi" },
   { value: "internal", label: "Data Internal", after: "spesifikasi" },
   { value: "publikasi", label: "Publikasi", after: "spesifikasi" },
 ] as const;
@@ -81,7 +82,14 @@ function errorKeys(errors: FieldErrors<PropertyFormValues>): string[] {
   return keys;
 }
 
-export function PropertyForm({ propertyId, initialValues, typeCodes, staff, submitLabel }: Props) {
+export function PropertyForm({
+  propertyId,
+  initialValues,
+  typeCodes,
+  staff,
+  submitLabel,
+  photos,
+}: Props) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("info");
   const [formError, setFormError] = useState<string | null>(null);
@@ -158,21 +166,39 @@ export function PropertyForm({ propertyId, initialValues, typeCodes, staff, subm
   };
 
   return (
-    <form onSubmit={handleSubmit(onValid, onInvalid)} noValidate className="space-y-4">
-      <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
-        <div className="overflow-x-auto">
-          <TabsList>
-            <TabTrigger value="info" label="Info Dasar" errors={infoErrors} />
-            {UPCOMING_TABS.filter((t) => t.after === "info").map((t) => (
-              <UpcomingTab key={t.value} {...t} />
-            ))}
-            <TabTrigger value="spesifikasi" label="Spesifikasi" errors={specErrors} />
-            {UPCOMING_TABS.filter((t) => t.after === "spesifikasi").map((t) => (
-              <UpcomingTab key={t.value} {...t} />
-            ))}
-          </TabsList>
-        </div>
+    <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="space-y-4">
+      <div className="overflow-x-auto">
+        <TabsList>
+          <TabTrigger value="info" label="Info Dasar" errors={infoErrors} />
+          {UPCOMING_TABS.filter((t) => t.after === "info").map((t) => (
+            <UpcomingTab key={t.value} {...t} />
+          ))}
+          <TabTrigger value="spesifikasi" label="Spesifikasi" errors={specErrors} />
+          {photos ? (
+            <TabsTrigger value="foto" className="min-h-9">
+              Foto
+            </TabsTrigger>
+          ) : (
+            <TabsTrigger
+              value="foto"
+              disabled
+              title="Simpan draf dulu untuk menambah foto"
+              className="min-h-9"
+            >
+              Foto
+            </TabsTrigger>
+          )}
+          {UPCOMING_TABS.filter((t) => t.after === "spesifikasi").map((t) => (
+            <UpcomingTab key={t.value} {...t} />
+          ))}
+        </TabsList>
+      </div>
 
+      <form
+        onSubmit={handleSubmit(onValid, onInvalid)}
+        noValidate
+        className={cn("space-y-4", tab === "foto" && "hidden")}
+      >
         <TabsContent value="info" forceMount className="data-[state=inactive]:hidden">
           <Section>
             <Field form={form} name="title" label="Judul listing" required>
@@ -299,29 +325,37 @@ export function PropertyForm({ propertyId, initialValues, typeCodes, staff, subm
             )}
           </Section>
         </TabsContent>
-      </Tabs>
 
-      {formError && (
-        <Alert variant="destructive" role="alert">
-          <AlertDescription>{formError}</AlertDescription>
-        </Alert>
-      )}
-      {saved && !formState.isDirty && (
-        <p role="status" className="flex items-center gap-2 text-sm text-primary">
-          <CheckCircle2Icon className="size-4" /> Perubahan tersimpan.
-        </p>
-      )}
-
-      <div className="sticky bottom-0 -mx-4 flex items-center gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur lg:-mx-6 lg:px-6">
-        <Button type="submit" size="lg" disabled={pending}>
-          {pending ? <Loader2Icon className="animate-spin" /> : <SaveIcon />}
-          {pending ? "Menyimpan…" : submitLabel}
-        </Button>
-        {formState.isDirty && !pending && (
-          <span className="text-sm text-muted-foreground">Ada perubahan yang belum disimpan.</span>
+        {formError && (
+          <Alert variant="destructive" role="alert">
+            <AlertDescription>{formError}</AlertDescription>
+          </Alert>
         )}
-      </div>
-    </form>
+        {saved && !formState.isDirty && (
+          <p role="status" className="flex items-center gap-2 text-sm text-primary">
+            <CheckCircle2Icon className="size-4" /> Perubahan tersimpan.
+          </p>
+        )}
+
+        <div className="sticky bottom-0 -mx-4 flex items-center gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur lg:-mx-6 lg:px-6">
+          <Button type="submit" size="lg" disabled={pending}>
+            {pending ? <Loader2Icon className="animate-spin" /> : <SaveIcon />}
+            {pending ? "Menyimpan…" : submitLabel}
+          </Button>
+          {formState.isDirty && !pending && (
+            <span className="text-sm text-muted-foreground">
+              Ada perubahan yang belum disimpan.
+            </span>
+          )}
+        </div>
+      </form>
+
+      {photos && (
+        <TabsContent value="foto">
+          <Section>{photos}</Section>
+        </TabsContent>
+      )}
+    </Tabs>
   );
 }
 

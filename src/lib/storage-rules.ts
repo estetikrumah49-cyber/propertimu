@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-
 // Bucket names, limits, and file checks (PRD 8, FR-14, FR-15, 9.1). Pure: unit-testable.
 
 export const PROPERTY_IMAGES_BUCKET = "property-images"; // public
@@ -74,7 +72,7 @@ export const checkDocumentFile = (bytes: Uint8Array) =>
 
 /** Random object names (PRD 9.1), grouped per property. */
 export function buildObjectPath(propertyId: string, mime: SniffedMime): string {
-  return `${propertyId}/${randomUUID()}.${EXTENSION[mime]}`;
+  return `${propertyId}/${crypto.randomUUID()}.${EXTENSION[mime]}`;
 }
 
 export function publicImageUrl(supabaseUrl: string, storagePath: string): string {

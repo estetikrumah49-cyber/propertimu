@@ -5,12 +5,14 @@ import { Suspense } from "react";
 import { ChevronLeftIcon } from "lucide-react";
 import { z } from "zod";
 import { PropertyForm } from "@/components/admin/property-form";
+import { PropertyPhotos } from "@/components/admin/property-photos";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth";
 import { getEnabledPropertyTypes } from "@/lib/env";
 import { PROPERTY_STATUS_LABELS } from "@/lib/property-status";
 import { getEditableProperty, listAssignableStaff } from "@/lib/services/property-editor";
+import { listPhotos } from "@/lib/services/property-photos";
 
 export const metadata: Metadata = { title: "Ubah listing" };
 
@@ -41,13 +43,14 @@ async function EditProperty({
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const [property, staff, query] = await Promise.all([
+  const [property, photos, staff, query] = await Promise.all([
     getEditableProperty(user, id),
+    listPhotos(user, id),
     user.role === "admin" ? listAssignableStaff() : Promise.resolve(null),
     searchParams,
   ]);
   // Staff without access get the same 404 as a missing listing (no existence leak).
-  if (!property) notFound();
+  if (!property || !photos) notFound();
 
   const typeCodes = getEnabledPropertyTypes();
   if (!typeCodes.includes(property.values.type as (typeof typeCodes)[number])) {
@@ -77,6 +80,7 @@ async function EditProperty({
         typeCodes={typeCodes}
         staff={staff}
         submitLabel={property.status === "draft" ? "Simpan draf" : "Simpan perubahan"}
+        photos={<PropertyPhotos propertyId={property.id} initialPhotos={photos} />}
       />
     </>
   );
