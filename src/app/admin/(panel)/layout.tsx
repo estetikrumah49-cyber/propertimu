@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { LogOutIcon } from "lucide-react";
+import { AdminMobileNav, AdminSidebar } from "@/components/admin/admin-nav";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SIGN_OUT_PATH } from "@/lib/admin-paths";
@@ -23,11 +24,15 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <header className="border-b bg-background">
-        <div className="mx-auto flex h-14 w-full max-w-[1400px] items-center justify-between gap-4 px-4">
-          <Link href="/admin" className="font-bold text-primary">
-            {siteConfig.brandName} <span className="font-normal text-muted-foreground">Admin</span>
-          </Link>
+      <header className="sticky top-0 z-30 border-b bg-background">
+        <div className="flex h-14 w-full items-center justify-between gap-2 px-2 sm:px-4">
+          <div className="flex items-center gap-1">
+            <AdminMobileNav role={user.role} brandName={siteConfig.brandName} />
+            <Link href="/admin" className="px-2 font-bold text-primary">
+              {siteConfig.brandName}{" "}
+              <span className="font-normal text-muted-foreground">Admin</span>
+            </Link>
+          </div>
           <div className="flex items-center gap-3 text-sm">
             <span className="hidden text-muted-foreground sm:inline">
               {user.fullName} · {user.role === "admin" ? "Admin" : "Staff"}
@@ -41,14 +46,17 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6">{children}</main>
+      <div className="flex flex-1">
+        <AdminSidebar role={user.role} />
+        <main className="w-full min-w-0 flex-1 px-4 py-6 lg:px-6">{children}</main>
+      </div>
     </>
   );
 }
 
 function PanelSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-4 px-4 py-6">
+    <div className="w-full space-y-4 px-4 py-6">
       <Skeleton className="h-8 w-48" />
       <Skeleton className="h-32 w-full" />
     </div>

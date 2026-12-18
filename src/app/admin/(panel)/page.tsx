@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Dasbor" };
@@ -17,7 +18,13 @@ export default async function AdminDashboardPage({ searchParams }: PageProps<"/a
           Halaman tadi khusus admin.
         </p>
       )}
-      <p className="text-muted-foreground">Panel admin sedang disiapkan.</p>
+      <p className="text-muted-foreground">
+        Ringkasan dasbor sedang disiapkan. Sementara itu, kelola listing di menu{" "}
+        <Link href="/admin/properti" className="font-medium text-primary underline">
+          Properti
+        </Link>
+        .
+      </p>
     </div>
   );
 }
