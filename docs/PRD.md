@@ -569,7 +569,7 @@ NEXT_PUBLIC_GA_ID=
 
 ## 15. Progress Tracker (Claude Code wajib memperbarui)
 
-- [ ] **M0** Fondasi: [x] M0.1  [ ] M0.2  [ ] M0.3
+- [ ] **M0** Fondasi: [x] M0.1  [x] M0.2  [ ] M0.3
 - [ ] **M1** Database/Auth: [ ] M1.1  [ ] M1.2  [ ] M1.3  [ ] M1.4
 - [ ] **M2** Admin listing: [ ] M2.1  [ ] M2.2  [ ] M2.3  [ ] M2.4  [ ] M2.5  [ ] M2.6
 - [ ] **M3** Situs publik: [ ] M3.1  [ ] M3.2  [ ] M3.3  [ ] M3.4
@@ -582,6 +582,7 @@ NEXT_PUBLIC_GA_ID=
 - Next.js 16 mengganti `middleware.ts` menjadi `proxy.ts`; di M1.3 pelindung `/admin` dibuat sebagai `src/proxy.ts` (fungsinya sama dengan yang dimaksud bagian 8.2).
 - `@types/node` dinaikkan ke ^24 agar kompatibel dengan Vitest 5. `npm run test` memakai `--passWithNoTests` sampai unit test pertama ditambahkan di M0.2.
 - `AGENTS.md` dibuat otomatis oleh Next.js dan ikut di-commit (akan dibuat ulang oleh `next dev`).
+- M0.2 (18 Des 2026): palet placeholder (primer hijau tua, aksen amber, netral hangat) sebagai CSS variables di `globals.css`; font Plus Jakarta Sans. Ukuran tombol shadcn default dinaikkan (h-10/h-11) demi target sentuh ≥ 44 px. Data kontak sementara di `src/lib/site-config.ts` (WA placeholder `6281234567890`, telepon/email/alamat kosong dan disembunyikan) sampai `site_settings` ada di M1. Halaman publik berada di route group `src/app/(public)`. `--passWithNoTests` dihapus dari `npm run test`.
 
 ---
 
