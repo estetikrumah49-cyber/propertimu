@@ -569,7 +569,7 @@ NEXT_PUBLIC_GA_ID=
 
 ## 15. Progress Tracker (Claude Code wajib memperbarui)
 
-- [ ] **M0** Fondasi: [x] M0.1  [x] M0.2  [ ] M0.3
+- [x] **M0** Fondasi: [x] M0.1  [x] M0.2  [x] M0.3
 - [ ] **M1** Database/Auth: [ ] M1.1  [ ] M1.2  [ ] M1.3  [ ] M1.4
 - [ ] **M2** Admin listing: [ ] M2.1  [ ] M2.2  [ ] M2.3  [ ] M2.4  [ ] M2.5  [ ] M2.6
 - [ ] **M3** Situs publik: [ ] M3.1  [ ] M3.2  [ ] M3.3  [ ] M3.4
@@ -583,7 +583,8 @@ NEXT_PUBLIC_GA_ID=
 - `@types/node` dinaikkan ke ^24 agar kompatibel dengan Vitest 5. `npm run test` memakai `--passWithNoTests` sampai unit test pertama ditambahkan di M0.2.
 - `AGENTS.md` dibuat otomatis oleh Next.js dan ikut di-commit (akan dibuat ulang oleh `next dev`).
 - M0.2 (18 Des 2026): palet placeholder (primer hijau tua, aksen amber, netral hangat) sebagai CSS variables di `globals.css`; font Plus Jakarta Sans. Ukuran tombol shadcn default dinaikkan (h-10/h-11) demi target sentuh ≥ 44 px. Data kontak sementara di `src/lib/site-config.ts` (WA placeholder `6281234567890`, telepon/email/alamat kosong dan disembunyikan) sampai `site_settings` ada di M1. Halaman publik berada di route group `src/app/(public)`. `--passWithNoTests` dihapus dari `npm run test`.
-- M0.3 (18 Des 2026, sebagian): Prisma **7.10.1** (stabil; tag `latest` di npm menunjuk ke 8.0.0-rc, sengaja tidak dipakai) dengan driver adapter `@prisma/adapter-pg`. Konfigurasi CLI di `prisma.config.ts` (memuat `.env.local`, migrasi memakai `DIRECT_URL`); aplikasi memakai `DATABASE_URL` (pooler) lewat `getDb()` di `src/lib/db.ts`. Client di-generate ke `src/generated/prisma` (di-gitignore, dibuat ulang lewat `postinstall`). Env server divalidasi Zod di `src/lib/env.ts`. `ENABLED_PROPERTY_TYPES` di-parse oleh `src/lib/property-types/codes.ts` (kode tak dikenal = error). **Belum diuji ke database**: menunggu kredensial Supabase di `.env.local`, lalu jalankan `npm run db:check`.
+- M0.3 (18 Des 2026): Prisma **7.10.1** (stabil; tag `latest` di npm menunjuk ke 8.0.0-rc, sengaja tidak dipakai) dengan driver adapter `@prisma/adapter-pg`. Konfigurasi CLI di `prisma.config.ts` (memuat `.env.local`, migrasi memakai `DIRECT_URL`); aplikasi memakai `DATABASE_URL` (pooler) lewat `getDb()` di `src/lib/db.ts`. Client di-generate ke `src/generated/prisma` (di-gitignore, dibuat ulang lewat `postinstall`). Env server divalidasi Zod di `src/lib/env.ts`. `ENABLED_PROPERTY_TYPES` di-parse oleh `src/lib/property-types/codes.ts` (kode tak dikenal = error). Koneksi teruji (lihat catatan berikut).
+- M0.3 selesai (18 Des 2026): project Supabase `darsatara` (ref `owidwcuzhlnwovbtcrrd`, region **ap-southeast-1 Singapura**, paket Free, Postgres 17) dibuat lewat Supabase CLI. Kedua koneksi teruji: `DIRECT_URL` (session pooler 5432) dan `DATABASE_URL` (transaction pooler 6543). `NEXT_PUBLIC_SUPABASE_ANON_KEY` berisi kunci **publishable** (`sb_publishable_…`) dan `SUPABASE_SERVICE_ROLE_KEY` berisi kunci **secret** (`sb_secret_…`), format kunci baru Supabase; nama variabel tetap sesuai bagian 8.3. Password DB dibuat acak dan hanya ada di `.env.local`. Di organisasi yang sama ada project lain (region Mumbai) yang tidak dipakai proyek ini; project Irlandia `fttsmmnfdpoomvvtjdju` berada di akun lain dan juga tidak dipakai. Paket Free menjeda project setelah sekitar 7 hari tanpa aktivitas.
 
 ---
 
