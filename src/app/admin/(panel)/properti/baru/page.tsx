@@ -6,6 +6,7 @@ import { PropertyForm } from "@/components/admin/property-form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth";
 import { getEnabledPropertyTypes } from "@/lib/env";
+import { listProvinceOptions } from "@/lib/regions";
 import { listAssignableStaff } from "@/lib/services/property-editor";
 import { emptyPropertyForm } from "@/lib/validators/property-form";
 
@@ -46,6 +47,7 @@ async function NewPropertyForm() {
       initialValues={emptyPropertyForm(first)}
       typeCodes={typeCodes}
       staff={staff}
+      provinces={listProvinceOptions()}
       submitLabel="Simpan draf"
     />
   );

@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth";
 import { getEnabledPropertyTypes } from "@/lib/env";
 import { PROPERTY_STATUS_LABELS } from "@/lib/property-status";
+import { listProvinceOptions } from "@/lib/regions";
 import { getEditableProperty, listAssignableStaff } from "@/lib/services/property-editor";
 import { listPhotos } from "@/lib/services/property-photos";
 
@@ -79,6 +80,7 @@ async function EditProperty({
         initialValues={property.values}
         typeCodes={typeCodes}
         staff={staff}
+        provinces={listProvinceOptions()}
         submitLabel={property.status === "draft" ? "Simpan draf" : "Simpan perubahan"}
         photos={<PropertyPhotos propertyId={property.id} initialPhotos={photos} />}
       />

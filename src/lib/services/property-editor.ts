@@ -3,6 +3,7 @@ import type { CurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
 import { getEnabledPropertyTypes } from "@/lib/env";
+import { findRegionError } from "@/lib/regions";
 import { buildPropertySlug, generateShortId } from "@/lib/slug";
 import { propertyAccessScope } from "@/lib/services/admin-properties";
 import {
@@ -12,7 +13,7 @@ import {
 } from "@/lib/validators/property-form";
 import type { PropertyStatus } from "@/lib/validators/admin-property-list";
 
-// Create/edit listing, tabs "Info Dasar" + "Spesifikasi" (PRD FR-13). Callers validate
+// Create/edit listing, tabs "Info Dasar" + "Lokasi" + "Spesifikasi" (PRD FR-13). Callers validate
 // the input with propertyFormSchema first; this layer enforces access (FR-11) and the
 // rules that need the database.
 
@@ -53,6 +54,13 @@ export async function getEditableProperty(
       certificate: true,
       facilities: true,
       attributes: true,
+      province: true,
+      city: true,
+      district: true,
+      addressPublic: true,
+      latitude: true,
+      longitude: true,
+      showExactLocation: true,
     },
   });
   if (!p) return null;
@@ -90,6 +98,13 @@ function propertyData(data: PropertyFormOutput) {
     certificate: data.certificate,
     facilities: data.facilities,
     attributes: data.attributes as Prisma.InputJsonObject,
+    province: data.province,
+    city: data.city,
+    district: data.district,
+    addressPublic: data.addressPublic,
+    latitude: data.latitude,
+    longitude: data.longitude,
+    showExactLocation: data.showExactLocation,
   };
 }
 
@@ -100,6 +115,17 @@ async function checkAssignee(assignedToId: string | null, current: string | null
     select: { isActive: true },
   });
   return Boolean(profile?.isActive);
+}
+
+/** Region names must come from the official list (the browser only offers those). */
+function regionResult(data: PropertyFormOutput): SaveResult | null {
+  const error = findRegionError(data);
+  if (!error) return null;
+  return {
+    ok: false,
+    error: "Periksa kembali isian yang ditandai.",
+    fieldErrors: { [error.field]: error.message },
+  };
 }
 
 const typeNotActive: SaveResult = {
@@ -118,6 +144,8 @@ export async function createProperty(
   data: PropertyFormOutput,
 ): Promise<SaveResult> {
   if (!getEnabledPropertyTypes().includes(data.type)) return typeNotActive;
+  const badRegion = regionResult(data);
+  if (badRegion) return badRegion;
 
   // Staff always own what they create; only admins pick the assignee (FR-11).
   const assignedToId = user.role === "admin" ? data.assignedToId : user.id;
@@ -133,10 +161,6 @@ export async function createProperty(
           shortId,
           slug: buildPropertySlug(data.title, shortId),
           status: "draft",
-          // Location is filled in on the "Lokasi" tab (M2.4); publishing requires it.
-          province: "",
-          city: "",
-          district: "",
           createdById: user.id,
           assignedToId,
         },
@@ -166,6 +190,8 @@ export async function updateProperty(
   if (data.type !== current.type && !getEnabledPropertyTypes().includes(data.type)) {
     return typeNotActive;
   }
+  const badRegion = regionResult(data);
+  if (badRegion) return badRegion;
 
   const assignedToId = user.role === "admin" ? data.assignedToId : current.assignedToId;
   if (!(await checkAssignee(assignedToId, current.assignedToId))) return badAssignee;

@@ -47,9 +47,10 @@ type Seed = {
   internal?: { minPrice: number; commissionPercent: number };
 };
 
-const DEPOK = { province: "Jawa Barat", city: "Depok" };
-const TANGSEL = { province: "Banten", city: "Tangerang Selatan" };
-const BOGOR = { province: "Jawa Barat", city: "Bogor" };
+// Names follow the official region list (src/lib/regions), as the listing form does.
+const DEPOK = { province: "Jawa Barat", city: "Kota Depok" };
+const TANGSEL = { province: "Banten", city: "Kota Tangerang Selatan" };
+const BOGOR = { province: "Jawa Barat", city: "Kota Bogor" };
 const JAKSEL = { province: "DKI Jakarta", city: "Jakarta Selatan" };
 
 const SEEDS: Seed[] = [

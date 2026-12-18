@@ -2,24 +2,19 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Controller,
-  useForm,
-  useWatch,
-  type FieldErrors,
-  type Path,
-  type UseFormReturn,
-} from "react-hook-form";
+import { Controller, useForm, useWatch, type FieldErrors, type Path } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2Icon, Loader2Icon, SaveIcon } from "lucide-react";
 import { cn } from "cn";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { savePropertyAction } from "@/app/admin/(panel)/properti/actions";
+import { Field, getError, selectClass, type FormApi } from "@/components/admin/form-field";
+import { PropertyLocation } from "@/components/admin/property-location";
+import type { ProvinceOption } from "@/lib/regions";
 import { formatPrice, type PricePeriod } from "@/lib/format";
 import { LISTING_MODE_LABELS } from "@/lib/property-status";
 import {
@@ -45,13 +40,14 @@ type Props = {
   initialValues: PropertyFormValues;
   typeCodes: PropertyTypeCode[];
   staff: { id: string; fullName: string }[] | null;
+  /** Official provinces with their cities, for the "Lokasi" tab. */
+  provinces: ProvinceOption[];
   submitLabel: string;
   /** Photo manager; only available once the listing exists (edit page). */
   photos?: React.ReactNode;
 };
 
-type Tab = "info" | "spesifikasi" | "foto";
-type FormApi = UseFormReturn<PropertyFormValues, unknown, PropertyFormValues>;
+type Tab = "info" | "lokasi" | "spesifikasi" | "foto";
 
 const INFO_FIELDS = new Set([
   "title",
@@ -64,14 +60,27 @@ const INFO_FIELDS = new Set([
   "assignedToId",
 ]);
 
+const LOCATION_FIELDS = new Set([
+  "province",
+  "city",
+  "district",
+  "addressPublic",
+  "latitude",
+  "longitude",
+  "showExactLocation",
+]);
+
 const UPCOMING_TABS = [
-  { value: "lokasi", label: "Lokasi", after: "info" },
-  { value: "internal", label: "Data Internal", after: "spesifikasi" },
-  { value: "publikasi", label: "Publikasi", after: "spesifikasi" },
+  { value: "internal", label: "Data Internal" },
+  { value: "publikasi", label: "Publikasi" },
 ] as const;
 
-const selectClass =
-  "h-10 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";
+/** The tab that holds a field, so the form can jump to the first error. */
+function tabOf(key: string): Tab {
+  if (INFO_FIELDS.has(key)) return "info";
+  if (LOCATION_FIELDS.has(key)) return "lokasi";
+  return "spesifikasi";
+}
 
 function errorKeys(errors: FieldErrors<PropertyFormValues>): string[] {
   const keys = Object.keys(errors).filter((k) => k !== "attributes" && k !== "root");
@@ -87,6 +96,7 @@ export function PropertyForm({
   initialValues,
   typeCodes,
   staff,
+  provinces,
   submitLabel,
   photos,
 }: Props) {
@@ -112,8 +122,7 @@ export function PropertyForm({
   const periods: readonly PricePeriod[] = def?.modes[mode] ?? [];
 
   const errorList = errorKeys(formState.errors);
-  const infoErrors = errorList.filter((k) => INFO_FIELDS.has(k)).length;
-  const specErrors = errorList.length - infoErrors;
+  const errorCount = (t: Tab) => errorList.filter((k) => tabOf(k) === t).length;
 
   function onTypeChange(next: PropertyTypeCode) {
     const nextDef = PROPERTY_TYPE_REGISTRY[next];
@@ -145,7 +154,7 @@ export function PropertyForm({
           setError(key as Path<PropertyFormValues>, { message: result.fieldErrors?.[key] });
         }
         const firstKey = keys[0]?.split(".")[0];
-        if (firstKey) setTab(INFO_FIELDS.has(firstKey) ? "info" : "spesifikasi");
+        if (firstKey) setTab(tabOf(firstKey));
         return;
       }
       if (propertyId === null) {
@@ -162,18 +171,16 @@ export function PropertyForm({
     setSaved(false);
     setFormError("Periksa kembali isian yang ditandai.");
     const first = errorKeys(errors)[0];
-    if (first) setTab(INFO_FIELDS.has(first) ? "info" : "spesifikasi");
+    if (first) setTab(tabOf(first));
   };
 
   return (
     <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="space-y-4">
       <div className="overflow-x-auto">
         <TabsList>
-          <TabTrigger value="info" label="Info Dasar" errors={infoErrors} />
-          {UPCOMING_TABS.filter((t) => t.after === "info").map((t) => (
-            <UpcomingTab key={t.value} {...t} />
-          ))}
-          <TabTrigger value="spesifikasi" label="Spesifikasi" errors={specErrors} />
+          <TabTrigger value="info" label="Info Dasar" errors={errorCount("info")} />
+          <TabTrigger value="lokasi" label="Lokasi" errors={errorCount("lokasi")} />
+          <TabTrigger value="spesifikasi" label="Spesifikasi" errors={errorCount("spesifikasi")} />
           {photos ? (
             <TabsTrigger value="foto" className="min-h-9">
               Foto
@@ -188,7 +195,7 @@ export function PropertyForm({
               Foto
             </TabsTrigger>
           )}
-          {UPCOMING_TABS.filter((t) => t.after === "spesifikasi").map((t) => (
+          {UPCOMING_TABS.map((t) => (
             <UpcomingTab key={t.value} {...t} />
           ))}
         </TabsList>
@@ -316,6 +323,12 @@ export function PropertyForm({
           </Section>
         </TabsContent>
 
+        <TabsContent value="lokasi" forceMount className="data-[state=inactive]:hidden">
+          <Section>
+            <PropertyLocation form={form} provinces={provinces} active={tab === "lokasi"} />
+          </Section>
+        </TabsContent>
+
         <TabsContent value="spesifikasi" forceMount className="data-[state=inactive]:hidden">
           <Section>
             {def ? (
@@ -386,57 +399,6 @@ function UpcomingTab({ value, label }: { value: string; label: string }) {
 function Section({ children }: { children: React.ReactNode }) {
   return (
     <div className="mt-3 space-y-4 rounded-xl border bg-background p-4 sm:p-6">{children}</div>
-  );
-}
-
-function getError(form: FormApi, name: string): string | undefined {
-  const parts = name.split(".");
-  let node: unknown = form.formState.errors;
-  for (const part of parts) {
-    if (!node || typeof node !== "object") return undefined;
-    node = (node as Record<string, unknown>)[part];
-  }
-  const message = (node as { message?: unknown } | undefined)?.message;
-  return typeof message === "string" ? message : undefined;
-}
-
-function Field({
-  form,
-  name,
-  label,
-  hint,
-  required,
-  unit,
-  children,
-}: {
-  form: FormApi;
-  name: string;
-  label: string;
-  hint?: string;
-  required?: boolean;
-  unit?: string;
-  children: React.ReactNode;
-}) {
-  const error = getError(form, name);
-  const id = name.replace(".", "-");
-  return (
-    <div
-      className="space-y-1.5 data-invalid:[&_input]:border-destructive data-invalid:[&_select]:border-destructive data-invalid:[&_textarea]:border-destructive"
-      data-invalid={error ? true : undefined}
-    >
-      <Label htmlFor={id}>
-        {label}
-        {required && <span className="text-destructive"> *</span>}
-        {unit && <span className="font-normal text-muted-foreground"> ({unit})</span>}
-      </Label>
-      {children}
-      {hint && !error && <p className="text-xs text-muted-foreground">{hint}</p>}
-      {error && (
-        <p id={`${id}-error`} className="text-xs font-medium text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
   );
 }
 

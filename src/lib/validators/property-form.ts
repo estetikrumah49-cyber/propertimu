@@ -4,7 +4,7 @@ import { PROPERTY_TYPE_REGISTRY } from "@/lib/property-types";
 import { PROPERTY_TYPE_CODES, type PropertyTypeCode } from "@/lib/property-types/codes";
 import type { AttributeField, ListingMode, PropertyTypeDefinition } from "@/lib/property-types";
 
-// Listing form, tabs "Info Dasar" + "Spesifikasi" (PRD FR-13). The same schema runs in the
+// Listing form, tabs "Info Dasar" + "Lokasi" + "Spesifikasi" (PRD FR-13). The same schema runs in the
 // browser (react-hook-form) and again in the server action; the server never trusts the
 // client's result. Form values are strings (what inputs produce); the schema turns them
 // into typed, DB-ready values. Numbers follow Indonesian notation: "." groups thousands,
@@ -43,6 +43,9 @@ const MAX_AREA = 9_999_999_999; // NUMERIC(12,2)
 const MAX_FACILITIES = 30;
 const MAX_FACILITY_LENGTH = 60;
 
+/** Rough bounding box of Indonesia; a pin outside it is almost always a typo. */
+export const INDONESIA_BOUNDS = { minLat: -11.5, maxLat: 6.5, minLng: 94.5, maxLng: 141.5 };
+
 /** Raw form values (strings, as inputs produce them). Booleans in `attributes` are
  * "true" / "false" / ""; `price` holds digits only (the input shows separators). */
 export type PropertyFormValues = z.input<typeof rawSchema>;
@@ -64,6 +67,15 @@ export type PropertyFormOutput = {
   certificate: Certificate | null;
   facilities: string[];
   attributes: Record<string, unknown>;
+  /** Region names from the official list; "" = not chosen yet (publishing needs a city). */
+  province: string;
+  city: string;
+  district: string;
+  addressPublic: string | null;
+  /** Both null or both set; publishing requires them (FR-13, checked in M2.6). */
+  latitude: number | null;
+  longitude: number | null;
+  showExactLocation: boolean;
 };
 
 /** "1.250,5" -> 1250.5. Returns NaN for anything that is not a plain number. */
@@ -84,6 +96,24 @@ export function formatIdNumber(value: number): string {
 export function priceDigits(raw: string): string {
   return raw.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
 }
+
+/** "-6.3911" or "-6,3911" -> -6.3911 (coordinates use a decimal point, never grouping). */
+export function parseCoordinate(raw: string): number {
+  const s = raw.trim().replace(",", ".");
+  if (!/^-?\d{1,3}(\.\d+)?$/.test(s)) return Number.NaN;
+  return Number(s);
+}
+
+/**
+ * Splits a pasted pair such as "-6.3911, 106.8197" (the format Google Maps copies) into
+ * latitude and longitude text. Returns null when the text is not such a pair.
+ */
+export function splitCoordinatePair(raw: string): [string, string] | null {
+  const m = raw.trim().match(/^(-?\d{1,3}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)$/);
+  return m ? [m[1]!, m[2]!] : null;
+}
+
+const roundCoordinate = (n: number) => Math.round(n * 1_000_000) / 1_000_000; // NUMERIC(9,6)
 
 type Ctx = z.RefinementCtx;
 
@@ -165,7 +195,60 @@ const rawSchema = z.object({
   }),
   facilities: z.string().max(5000),
   attributes: z.record(z.string(), z.string().max(500)),
+  province: z.string().trim().max(100),
+  city: z.string().trim().max(100),
+  district: z.string().trim().max(100),
+  addressPublic: z.string().trim().max(200, "Alamat area maksimal 200 karakter"),
+  latitude: z.string().max(30),
+  longitude: z.string().max(30),
+  showExactLocation: z.boolean(),
 });
+
+/** Region hierarchy + coordinates. Whether the names exist is checked on the server. */
+function parseLocation(v: z.output<typeof rawSchema>, ctx: Ctx) {
+  if (v.city && !v.province) {
+    ctx.addIssue({ code: "custom", path: ["province"], message: "Pilih provinsi" });
+  }
+  if (v.district && !v.city) {
+    ctx.addIssue({ code: "custom", path: ["city"], message: "Pilih kota/kabupaten" });
+  }
+
+  let latitude: number | null = null;
+  let longitude: number | null = null;
+  const latRaw = v.latitude.trim();
+  const lngRaw = v.longitude.trim();
+  if (latRaw || lngRaw) {
+    const b = INDONESIA_BOUNDS;
+    const lat = parseCoordinate(latRaw);
+    const lng = parseCoordinate(lngRaw);
+    const latOk = !Number.isNaN(lat) && lat >= b.minLat && lat <= b.maxLat;
+    const lngOk = !Number.isNaN(lng) && lng >= b.minLng && lng <= b.maxLng;
+    if (!latOk) {
+      const message = Number.isNaN(lat)
+        ? "Lintang tidak valid"
+        : "Lintang di luar wilayah Indonesia";
+      ctx.addIssue({ code: "custom", path: ["latitude"], message });
+    }
+    if (!lngOk) {
+      const message = Number.isNaN(lng) ? "Bujur tidak valid" : "Bujur di luar wilayah Indonesia";
+      ctx.addIssue({ code: "custom", path: ["longitude"], message });
+    }
+    if (latOk && lngOk) {
+      latitude = roundCoordinate(lat);
+      longitude = roundCoordinate(lng);
+    }
+  }
+
+  return {
+    province: v.province,
+    city: v.city,
+    district: v.district,
+    addressPublic: v.addressPublic || null,
+    latitude,
+    longitude,
+    showExactLocation: v.showExactLocation,
+  };
+}
 
 export const propertyFormSchema = rawSchema.transform((v, ctx): PropertyFormOutput => {
   const def: PropertyTypeDefinition | undefined = PROPERTY_TYPE_REGISTRY[v.type];
@@ -262,6 +345,7 @@ export const propertyFormSchema = rawSchema.transform((v, ctx): PropertyFormOutp
     certificate: c.certificate && v.certificate ? v.certificate : null,
     facilities,
     attributes: attrs.success ? attrs.data : converted,
+    ...parseLocation(v, ctx),
   };
 });
 
@@ -286,6 +370,13 @@ export function emptyPropertyForm(type: PropertyTypeCode): PropertyFormValues {
     certificate: "",
     facilities: "",
     attributes: {},
+    province: "",
+    city: "",
+    district: "",
+    addressPublic: "",
+    latitude: "",
+    longitude: "",
+    showExactLocation: false,
   };
 }
 
@@ -305,6 +396,13 @@ export type StoredProperty = {
   certificate: Certificate | null;
   facilities: string[];
   attributes: unknown;
+  province: string;
+  city: string;
+  district: string;
+  addressPublic: string | null;
+  latitude: { toString(): string } | number | null;
+  longitude: { toString(): string } | number | null;
+  showExactLocation: boolean;
 };
 
 const numberText = (v: { toString(): string } | number | null) =>
@@ -337,5 +435,12 @@ export function toPropertyFormValues(p: StoredProperty): PropertyFormValues {
     certificate: p.certificate ?? "",
     facilities: p.facilities.join("\n"),
     attributes,
+    province: p.province,
+    city: p.city,
+    district: p.district,
+    addressPublic: p.addressPublic ?? "",
+    latitude: p.latitude === null ? "" : String(Number(p.latitude.toString())),
+    longitude: p.longitude === null ? "" : String(Number(p.longitude.toString())),
+    showExactLocation: p.showExactLocation,
   };
 }
