@@ -1,9 +1,11 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { setPropertyArchived, setPropertyFeatured } from "@/lib/services/admin-properties";
+import { createProperty, updateProperty, type SaveResult } from "@/lib/services/property-editor";
+import { propertyFormSchema } from "@/lib/validators/property-form";
 
 // Quick actions on the admin listing table (PRD FR-12). Every action re-checks the
 // session and the user's access to the listing on the server (FR-10, FR-11).
@@ -18,6 +20,35 @@ function parse(formData: FormData) {
     propertyId: formData.get("propertyId"),
     value: formData.get("value"),
   });
+}
+
+/**
+ * Saves tabs "Info Dasar" + "Spesifikasi" (FR-13). `propertyId` null creates a draft.
+ * The raw form values are validated again here with the same schema as the browser.
+ */
+export async function savePropertyAction(
+  propertyId: string | null,
+  values: unknown,
+): Promise<SaveResult> {
+  const user = await requireUser();
+  const id = propertyId === null ? null : z.uuid().safeParse(propertyId);
+  if (id && !id.success) return { ok: false, error: "Listing tidak ditemukan." };
+
+  const parsed = propertyFormSchema.safeParse(values);
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of parsed.error.issues) {
+      const key = issue.path.join(".");
+      fieldErrors[key] ??= issue.message;
+    }
+    return { ok: false, error: "Periksa kembali isian yang ditandai.", fieldErrors };
+  }
+
+  const result = id
+    ? await updateProperty(user, id.data, parsed.data)
+    : await createProperty(user, parsed.data);
+  if (result.ok) revalidatePath("/admin/properti");
+  return result;
 }
 
 export async function toggleFeaturedAction(formData: FormData): Promise<void> {

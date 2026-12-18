@@ -7,6 +7,7 @@ import {
   BadgeCheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  PlusIcon,
   StarIcon,
 } from "lucide-react";
 import { cn } from "cn";
@@ -48,9 +49,19 @@ export const metadata: Metadata = { title: "Properti" };
 export default function AdminPropertiesPage({ searchParams }: PageProps<"/admin/properti">) {
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Properti</h1>
-        <p className="text-sm text-muted-foreground">Kelola semua listing yang bisa Anda akses.</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Properti</h1>
+          <p className="text-sm text-muted-foreground">
+            Kelola semua listing yang bisa Anda akses.
+          </p>
+        </div>
+        <Button asChild>
+          <Link href="/admin/properti/baru">
+            <PlusIcon />
+            Tambah listing
+          </Link>
+        </Button>
       </div>
       <Suspense fallback={<ListSkeleton />}>
         <PropertyList searchParams={searchParams} />
@@ -243,7 +254,12 @@ function PropertyTable({ rows, showStaff }: { rows: AdminPropertyRow[]; showStaf
                     aria-label="Unggulan"
                   />
                 )}
-                <span>{row.title}</span>
+                <Link
+                  href={`/admin/properti/${row.id}`}
+                  className="hover:text-primary hover:underline"
+                >
+                  {row.title}
+                </Link>
                 {row.isVerified && (
                   <BadgeCheckIcon
                     className="mt-0.5 size-4 shrink-0 text-primary"

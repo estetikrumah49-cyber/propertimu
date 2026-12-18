@@ -1,0 +1,83 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { ChevronLeftIcon } from "lucide-react";
+import { z } from "zod";
+import { PropertyForm } from "@/components/admin/property-form";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { requireUser } from "@/lib/auth";
+import { getEnabledPropertyTypes } from "@/lib/env";
+import { PROPERTY_STATUS_LABELS } from "@/lib/property-status";
+import { getEditableProperty, listAssignableStaff } from "@/lib/services/property-editor";
+
+export const metadata: Metadata = { title: "Ubah listing" };
+
+export default function EditPropertyPage({
+  params,
+  searchParams,
+}: PageProps<"/admin/properti/[id]">) {
+  return (
+    <div className="mx-auto max-w-4xl space-y-4">
+      <Link
+        href="/admin/properti"
+        className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-primary"
+      >
+        <ChevronLeftIcon className="size-4" /> Daftar properti
+      </Link>
+      <Suspense fallback={<Skeleton className="h-[560px] w-full" />}>
+        <EditProperty params={params} searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function EditProperty({
+  params,
+  searchParams,
+}: Pick<PageProps<"/admin/properti/[id]">, "params" | "searchParams">) {
+  const user = await requireUser();
+  const { id } = await params;
+  if (!z.uuid().safeParse(id).success) notFound();
+
+  const [property, staff, query] = await Promise.all([
+    getEditableProperty(user, id),
+    user.role === "admin" ? listAssignableStaff() : Promise.resolve(null),
+    searchParams,
+  ]);
+  // Staff without access get the same 404 as a missing listing (no existence leak).
+  if (!property) notFound();
+
+  const typeCodes = getEnabledPropertyTypes();
+  if (!typeCodes.includes(property.values.type as (typeof typeCodes)[number])) {
+    typeCodes.push(property.values.type as (typeof typeCodes)[number]);
+  }
+
+  return (
+    <>
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-2xl font-bold tracking-tight">Ubah listing</h1>
+          <Badge variant="outline">{PROPERTY_STATUS_LABELS[property.status]}</Badge>
+        </div>
+        <p className="text-sm break-all text-muted-foreground">
+          Kode <span className="font-mono">{property.shortId}</span> · slug{" "}
+          <span className="font-mono">{property.slug}</span>
+        </p>
+      </div>
+      {query.baru === "1" && (
+        <p role="status" className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+          Draf tersimpan. Lengkapi tab lainnya saat sudah tersedia.
+        </p>
+      )}
+      <PropertyForm
+        propertyId={property.id}
+        initialValues={property.values}
+        typeCodes={typeCodes}
+        staff={staff}
+        submitLabel={property.status === "draft" ? "Simpan draf" : "Simpan perubahan"}
+      />
+    </>
+  );
+}
