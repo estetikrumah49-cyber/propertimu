@@ -6,7 +6,6 @@ import { authCookieOptions, supabasePublicConfig } from "@/lib/supabase/cookie-o
 // Guards /admin/* (PRD FR-10) and refreshes the Supabase session cookie.
 // This is the first layer only: every admin page and server action checks again on the server.
 
-
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const { url, key } = supabasePublicConfig();

@@ -43,3 +43,6 @@ next-env.d.ts
 
 # prisma client (generated)
 /src/generated/
+
+# supabase CLI cache
+/supabase/.temp/
