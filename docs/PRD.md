@@ -570,7 +570,7 @@ NEXT_PUBLIC_GA_ID=
 ## 15. Progress Tracker (Claude Code wajib memperbarui)
 
 - [x] **M0** Fondasi: [x] M0.1  [x] M0.2  [x] M0.3
-- [ ] **M1** Database/Auth: [x] M1.1  [ ] M1.2  [ ] M1.3  [ ] M1.4
+- [ ] **M1** Database/Auth: [x] M1.1  [x] M1.2  [ ] M1.3  [ ] M1.4
 - [ ] **M2** Admin listing: [ ] M2.1  [ ] M2.2  [ ] M2.3  [ ] M2.4  [ ] M2.5  [ ] M2.6
 - [ ] **M3** Situs publik: [ ] M3.1  [ ] M3.2  [ ] M3.3  [ ] M3.4
 - [ ] **M4** Leads & titip: [ ] M4.1  [ ] M4.2  [ ] M4.3  [ ] M4.4
@@ -587,6 +587,7 @@ NEXT_PUBLIC_GA_ID=
 - M0.3 selesai (18 Des 2026): project Supabase `darsatara` (ref `owidwcuzhlnwovbtcrrd`, region **ap-southeast-1 Singapura**, paket Free, Postgres 17) dibuat lewat Supabase CLI. Kedua koneksi teruji: `DIRECT_URL` (session pooler 5432) dan `DATABASE_URL` (transaction pooler 6543). `NEXT_PUBLIC_SUPABASE_ANON_KEY` berisi kunci **publishable** (`sb_publishable_…`) dan `SUPABASE_SERVICE_ROLE_KEY` berisi kunci **secret** (`sb_secret_…`), format kunci baru Supabase; nama variabel tetap sesuai bagian 8.3. Password DB dibuat acak dan hanya ada di `.env.local`. Di organisasi yang sama ada project lain (region Mumbai) yang tidak dipakai proyek ini; project Irlandia `fttsmmnfdpoomvvtjdju` berada di akun lain dan juga tidak dipakai. Paket Free menjeda project setelah sekitar 7 hari tanpa aktivitas.
 - M1.1 (18 Des 2026): 12 tabel + 11 enum dari bagian 6 dimigrasikan (`prisma/migrations/*_init`). Nama Prisma camelCase dipetakan ke `snake_case` di Postgres. Enum tambahan untuk kolom yang nilainya sudah ditentukan PRD: `agreement_type`, `owner_doc_type`, `commission_status`. `id` UUID memakai `gen_random_uuid()` (kecuali `profiles.id` = id user Supabase Auth). Uang `BIGINT`, luas `NUMERIC(12,2)`, koordinat `NUMERIC(9,6)`. RLS deny-all (tanpa policy) aktif di semua tabel termasuk `_prisma_migrations`; teruji lewat REST API: peran anonim tidak bisa membaca baris yang ada maupun menulis. Prisma tetap bisa akses karena terhubung sebagai pemilik tabel.
 - **Masalah terbuka (untuk M3.1/M3.2):** URL `/dijual/{jenis}/{kota}` memakai slug kota, tetapi bagian 6 hanya punya kolom `city` (teks tampilan). Perlu diputuskan: tambah kolom `city_slug` terindeks, atau cocokkan slug di query. Belum ditambahkan karena di luar bagian 6.
+- M1.2 (18 Des 2026): registry di `src/lib/property-types/` (rumah, kavling, kontrakan, kos). Field atribut ditulis sekali per jenis; skema Zod (`strictObject`, kunci asing ditolak) dibentuk otomatis dari field tersebut, plus aturan lintas-field bila perlu (kos: kamar tersedia ≤ jumlah kamar). Tiap jenis juga mendefinisikan mode + periode harga yang diizinkan, kolom umum yang relevan, filter khusus, dan chip spesifikasi untuk kartu. Pilihan yang tidak dirinci PRD dan saya tetapkan sendiri (mudah diubah): `orientation` = 8 arah mata angin; `parking` kos = tidak ada/motor/motor & mobil; `land_shape`, `contour`, `zoning` = teks bebas; kos `gender` wajib diisi. Periode sewa rumah/kontrakan/kos: bulanan & tahunan. Jenis aktif tanpa file registry (apartemen, villa, cluster) langsung error saat dipakai.
 
 ---
 
