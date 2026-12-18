@@ -1,0 +1,10 @@
+// Models are added in M1.1 (PRD section 6). Connection URLs live in prisma.config.ts.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}

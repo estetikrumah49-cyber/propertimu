@@ -583,6 +583,7 @@ NEXT_PUBLIC_GA_ID=
 - `@types/node` dinaikkan ke ^24 agar kompatibel dengan Vitest 5. `npm run test` memakai `--passWithNoTests` sampai unit test pertama ditambahkan di M0.2.
 - `AGENTS.md` dibuat otomatis oleh Next.js dan ikut di-commit (akan dibuat ulang oleh `next dev`).
 - M0.2 (18 Des 2026): palet placeholder (primer hijau tua, aksen amber, netral hangat) sebagai CSS variables di `globals.css`; font Plus Jakarta Sans. Ukuran tombol shadcn default dinaikkan (h-10/h-11) demi target sentuh ≥ 44 px. Data kontak sementara di `src/lib/site-config.ts` (WA placeholder `6281234567890`, telepon/email/alamat kosong dan disembunyikan) sampai `site_settings` ada di M1. Halaman publik berada di route group `src/app/(public)`. `--passWithNoTests` dihapus dari `npm run test`.
+- M0.3 (18 Des 2026, sebagian): Prisma **7.10.1** (stabil; tag `latest` di npm menunjuk ke 8.0.0-rc, sengaja tidak dipakai) dengan driver adapter `@prisma/adapter-pg`. Konfigurasi CLI di `prisma.config.ts` (memuat `.env.local`, migrasi memakai `DIRECT_URL`); aplikasi memakai `DATABASE_URL` (pooler) lewat `getDb()` di `src/lib/db.ts`. Client di-generate ke `src/generated/prisma` (di-gitignore, dibuat ulang lewat `postinstall`). Env server divalidasi Zod di `src/lib/env.ts`. `ENABLED_PROPERTY_TYPES` di-parse oleh `src/lib/property-types/codes.ts` (kode tak dikenal = error). **Belum diuji ke database**: menunggu kredensial Supabase di `.env.local`, lalu jalankan `npm run db:check`.
 
 ---
 
