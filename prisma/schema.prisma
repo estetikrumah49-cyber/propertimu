@@ -1,4 +1,7 @@
-// Models are added in M1.1 (PRD section 6). Connection URLs live in prisma.config.ts.
+// Data model, PRD section 6. Connection URLs live in prisma.config.ts.
+// Conventions: snake_case tables/columns in Postgres (via @@map/@map), UUID ids,
+// created_at/updated_at on every table, money as BigInt rupiah (PRD 6.3).
+// RLS is enabled deny-all on every table in the migration SQL (PRD 8.1).
 
 generator client {
   provider = "prisma-client"
@@ -7,4 +10,387 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// ---------- Enums (PRD 6.1) ----------
+
+enum ListingMode {
+  jual
+  sewa
+
+  @@map("listing_mode")
+}
+
+enum PropertyType {
+  rumah
+  kavling
+  apartemen
+  villa
+  kontrakan
+  kos
+  cluster
+
+  @@map("property_type")
+}
+
+enum PropertyStatus {
+  draft
+  published
+  negotiating
+  sold
+  rented
+  archived
+
+  @@map("property_status")
+}
+
+enum PricePeriod {
+  sekali
+  harian
+  bulanan
+  tahunan
+
+  @@map("price_period")
+}
+
+enum Certificate {
+  shm
+  hgb
+  hpl
+  ajb
+  girik
+  strata_title
+  lainnya
+
+  @@map("certificate")
+}
+
+/// Easy to extend (e.g. mitra_agen in phase 3, PRD 17).
+enum UserRole {
+  admin
+  staff
+
+  @@map("user_role")
+}
+
+enum LeadStatus {
+  baru
+  dihubungi
+  survei
+  negosiasi
+  deal
+  batal
+
+  @@map("lead_status")
+}
+
+enum SubmissionStatus {
+  baru
+  dihubungi
+  disurvei
+  diterima
+  ditolak
+
+  @@map("submission_status")
+}
+
+enum AgreementType {
+  eksklusif
+  non_eksklusif
+
+  @@map("agreement_type")
+}
+
+enum OwnerDocType {
+  sertifikat
+  pbb
+  pbg
+  ktp
+  lainnya
+
+  @@map("owner_doc_type")
+}
+
+enum CommissionStatus {
+  pending
+  dibayar
+
+  @@map("commission_status")
+}
+
+// ---------- Users ----------
+
+/// One row per Supabase Auth user (id = auth.users.id).
+model Profile {
+  id        String   @id @db.Uuid
+  fullName  String   @map("full_name")
+  phoneWa   String?  @map("phone_wa")
+  role      UserRole @default(staff)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  assignedProperties Property[]      @relation("PropertyAssignedTo")
+  createdProperties  Property[]      @relation("PropertyCreatedBy")
+  uploadedDocuments  OwnerDocument[]
+  assignedInquiries  Inquiry[]
+  inquiryNotes       InquiryNote[]
+
+  @@map("profiles")
+}
+
+// ---------- Owners (internal) ----------
+
+/// INTERNAL: never exposed to public pages or endpoints (PRD 9.2).
+model Owner {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fullName  String   @map("full_name")
+  phone     String
+  email     String?
+  notes     String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  properties Property[]
+
+  @@map("owners")
+}
+
+// ---------- Properties (public data) ----------
+
+/// Public-safe columns only. Sensitive data lives in property_internal, owners, owner_documents.
+model Property {
+  id          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  shortId     String         @unique @map("short_id") @db.VarChar(8)
+  slug        String
+  title       String
+  description String
+  listingMode ListingMode    @map("listing_mode")
+  type        PropertyType   @map("property_type")
+  status      PropertyStatus @default(draft)
+
+  price           BigInt
+  pricePeriod     PricePeriod @map("price_period")
+  priceNegotiable Boolean     @default(false) @map("price_negotiable")
+
+  province          String
+  city              String
+  district          String
+  addressPublic     String?  @map("address_public")
+  latitude          Decimal? @db.Decimal(9, 6)
+  longitude         Decimal? @db.Decimal(9, 6)
+  showExactLocation Boolean  @default(false) @map("show_exact_location")
+
+  landAreaM2     Decimal?     @map("land_area_m2") @db.Decimal(12, 2)
+  buildingAreaM2 Decimal?     @map("building_area_m2") @db.Decimal(12, 2)
+  bedrooms       Int?         @db.SmallInt
+  bathrooms      Int?         @db.SmallInt
+  certificate    Certificate?
+
+  /// Type-specific attributes, validated by the property type registry (PRD 4.1).
+  attributes Json     @default("{}")
+  facilities String[] @default([])
+
+  isFeatured Boolean   @default(false) @map("is_featured")
+  isVerified Boolean   @default(false) @map("is_verified")
+  verifiedAt DateTime? @map("verified_at") @db.Timestamptz(6)
+
+  ownerId      String? @map("owner_id") @db.Uuid
+  assignedToId String? @map("assigned_to") @db.Uuid
+  createdById  String  @map("created_by") @db.Uuid
+  coverImageId String? @unique @map("cover_image_id") @db.Uuid
+
+  viewCount    Int @default(0) @map("view_count")
+  waClickCount Int @default(0) @map("wa_click_count")
+
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(6)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  owner      Owner?          @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  assignedTo Profile?        @relation("PropertyAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy  Profile         @relation("PropertyCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  coverImage PropertyImage?  @relation("PropertyCover", fields: [coverImageId], references: [id], onDelete: SetNull)
+  images     PropertyImage[] @relation("PropertyImages")
+
+  internal                 PropertyInternal?
+  documents                OwnerDocument[]
+  inquiries                Inquiry[]
+  commissions              Commission[]
+  convertedFromSubmissions OwnerSubmission[]
+
+  @@index([status, listingMode, type, city])
+  @@index([price])
+  @@index([publishedAt])
+  @@map("properties")
+}
+
+/// INTERNAL, 1:1 with properties. Never sent to the public (PRD 9.2).
+model PropertyInternal {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  propertyId        String         @unique @map("property_id") @db.Uuid
+  addressFull       String?        @map("address_full")
+  minPrice          BigInt?        @map("min_price")
+  commissionPercent Decimal?       @map("commission_percent") @db.Decimal(5, 2)
+  agreementType     AgreementType? @map("agreement_type")
+  agreementStart    DateTime?      @map("agreement_start") @db.Date
+  agreementEnd      DateTime?      @map("agreement_end") @db.Date
+  internalNotes     String?        @map("internal_notes")
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@map("property_internal")
+}
+
+model PropertyImage {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  propertyId  String   @map("property_id") @db.Uuid
+  storagePath String   @map("storage_path")
+  altText     String?  @map("alt_text")
+  sortOrder   Int      @default(0) @map("sort_order")
+  width       Int?
+  height      Int?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  property Property  @relation("PropertyImages", fields: [propertyId], references: [id], onDelete: Cascade)
+  coverOf  Property? @relation("PropertyCover")
+
+  @@index([propertyId, sortOrder])
+  @@map("property_images")
+}
+
+/// INTERNAL: stored in the private bucket, served only via short-lived signed URLs (PRD 9.2).
+model OwnerDocument {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  propertyId   String       @map("property_id") @db.Uuid
+  docType      OwnerDocType @map("doc_type")
+  storagePath  String       @map("storage_path")
+  fileName     String       @map("file_name")
+  uploadedById String?      @map("uploaded_by") @db.Uuid
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  uploadedBy Profile? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([propertyId])
+  @@map("owner_documents")
+}
+
+// ---------- Leads ----------
+
+model Inquiry {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  propertyId     String?    @map("property_id") @db.Uuid
+  name           String
+  phone          String
+  email          String?
+  message        String
+  status         LeadStatus @default(baru)
+  assignedToId   String?    @map("assigned_to") @db.Uuid
+  consentGivenAt DateTime   @map("consent_given_at") @db.Timestamptz(6)
+  ipHash         String?    @map("ip_hash")
+  sourceUrl      String?    @map("source_url")
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  property    Property?     @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  assignedTo  Profile?      @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  notes       InquiryNote[]
+  commissions Commission[]
+
+  @@index([status, createdAt])
+  @@index([propertyId])
+  @@map("inquiries")
+}
+
+model InquiryNote {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  inquiryId String   @map("inquiry_id") @db.Uuid
+  authorId  String?  @map("author_id") @db.Uuid
+  body      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  inquiry Inquiry  @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  author  Profile? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([inquiryId])
+  @@map("inquiry_notes")
+}
+
+model OwnerSubmission {
+  id                  String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                String
+  phone               String
+  email               String?
+  type                PropertyType     @map("property_type")
+  listingMode         ListingMode      @map("listing_mode")
+  city                String
+  addressText         String?          @map("address_text")
+  expectedPrice       BigInt?          @map("expected_price")
+  description         String?
+  status              SubmissionStatus @default(baru)
+  convertedPropertyId String?          @map("converted_property_id") @db.Uuid
+  consentGivenAt      DateTime         @map("consent_given_at") @db.Timestamptz(6)
+  ipHash              String?          @map("ip_hash")
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  convertedProperty Property? @relation(fields: [convertedPropertyId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@map("owner_submissions")
+}
+
+// ---------- Commissions (internal) ----------
+
+/// INTERNAL: never exposed to the public (PRD 9.2).
+model Commission {
+  id                String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  propertyId        String           @map("property_id") @db.Uuid
+  inquiryId         String?          @map("inquiry_id") @db.Uuid
+  dealPrice         BigInt           @map("deal_price")
+  commissionPercent Decimal          @map("commission_percent") @db.Decimal(5, 2)
+  commissionAmount  BigInt           @map("commission_amount")
+  closedAt          DateTime         @map("closed_at") @db.Timestamptz(6)
+  status            CommissionStatus @default(pending)
+  notes             String?
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  inquiry  Inquiry? @relation(fields: [inquiryId], references: [id], onDelete: SetNull)
+
+  @@index([propertyId])
+  @@index([closedAt])
+  @@map("commissions")
+}
+
+// ---------- System ----------
+
+model SiteSetting {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key       String   @unique
+  value     Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("site_settings")
+}
+
+/// Fixed-window rate limiting for public forms without an external service (PRD 5.1 FR-05).
+model RateLimit {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key         String   @unique
+  count       Int      @default(0)
+  windowStart DateTime @map("window_start") @db.Timestamptz(6)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("rate_limits")
 }
