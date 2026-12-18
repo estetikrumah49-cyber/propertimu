@@ -8,6 +8,7 @@ import { parseEnabledPropertyTypes, type PropertyTypeCode } from "@/lib/property
 const serverEnvSchema = z.object({
   DATABASE_URL: z.url({ message: "DATABASE_URL must be a valid Postgres connection string" }),
   ENABLED_PROPERTY_TYPES: z.string().optional(),
+  IP_HASH_SALT: z.string().min(16, "IP_HASH_SALT must be at least 16 characters"),
 });
 
 let cached: z.infer<typeof serverEnvSchema> | undefined;
@@ -30,4 +31,9 @@ export function getDatabaseUrl(): string {
 /** Property types shown in admin and public pages (PRD 4). */
 export function getEnabledPropertyTypes(): PropertyTypeCode[] {
   return parseEnabledPropertyTypes(process.env.ENABLED_PROPERTY_TYPES);
+}
+
+/** Secret salt for hashing visitor IPs (PRD 9.3). */
+export function getIpHashSalt(): string {
+  return serverEnv().IP_HASH_SALT;
 }

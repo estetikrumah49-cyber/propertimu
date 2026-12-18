@@ -570,7 +570,7 @@ NEXT_PUBLIC_GA_ID=
 ## 15. Progress Tracker (Claude Code wajib memperbarui)
 
 - [x] **M0** Fondasi: [x] M0.1  [x] M0.2  [x] M0.3
-- [ ] **M1** Database/Auth: [x] M1.1  [x] M1.2  [ ] M1.3  [ ] M1.4
+- [ ] **M1** Database/Auth: [x] M1.1  [x] M1.2  [x] M1.3  [ ] M1.4
 - [ ] **M2** Admin listing: [ ] M2.1  [ ] M2.2  [ ] M2.3  [ ] M2.4  [ ] M2.5  [ ] M2.6
 - [ ] **M3** Situs publik: [ ] M3.1  [ ] M3.2  [ ] M3.3  [ ] M3.4
 - [ ] **M4** Leads & titip: [ ] M4.1  [ ] M4.2  [ ] M4.3  [ ] M4.4
@@ -588,6 +588,8 @@ NEXT_PUBLIC_GA_ID=
 - M1.1 (18 Des 2026): 12 tabel + 11 enum dari bagian 6 dimigrasikan (`prisma/migrations/*_init`). Nama Prisma camelCase dipetakan ke `snake_case` di Postgres. Enum tambahan untuk kolom yang nilainya sudah ditentukan PRD: `agreement_type`, `owner_doc_type`, `commission_status`. `id` UUID memakai `gen_random_uuid()` (kecuali `profiles.id` = id user Supabase Auth). Uang `BIGINT`, luas `NUMERIC(12,2)`, koordinat `NUMERIC(9,6)`. RLS deny-all (tanpa policy) aktif di semua tabel termasuk `_prisma_migrations`; teruji lewat REST API: peran anonim tidak bisa membaca baris yang ada maupun menulis. Prisma tetap bisa akses karena terhubung sebagai pemilik tabel.
 - **Masalah terbuka (untuk M3.1/M3.2):** URL `/dijual/{jenis}/{kota}` memakai slug kota, tetapi bagian 6 hanya punya kolom `city` (teks tampilan). Perlu diputuskan: tambah kolom `city_slug` terindeks, atau cocokkan slug di query. Belum ditambahkan karena di luar bagian 6.
 - M1.2 (18 Des 2026): registry di `src/lib/property-types/` (rumah, kavling, kontrakan, kos). Field atribut ditulis sekali per jenis; skema Zod (`strictObject`, kunci asing ditolak) dibentuk otomatis dari field tersebut, plus aturan lintas-field bila perlu (kos: kamar tersedia ≤ jumlah kamar). Tiap jenis juga mendefinisikan mode + periode harga yang diizinkan, kolom umum yang relevan, filter khusus, dan chip spesifikasi untuk kartu. Pilihan yang tidak dirinci PRD dan saya tetapkan sendiri (mudah diubah): `orientation` = 8 arah mata angin; `parking` kos = tidak ada/motor/motor & mobil; `land_shape`, `contour`, `zoning` = teks bebas; kos `gender` wajib diisi. Periode sewa rumah/kontrakan/kos: bulanan & tahunan. Jenis aktif tanpa file registry (apartemen, villa, cluster) langsung error saat dipakai.
+- M1.3 (18 Des 2026): Supabase Auth via `@supabase/ssr` (hanya di server; cookie sesi `httpOnly`, `secure` di produksi, `sameSite=lax`). Lapis 1: `src/proxy.ts` (refresh sesi + redirect `/admin/*` ke `/admin/login?next=`). Lapis 2: `requireUser()`/`requireRole()` di `src/lib/auth.ts`, dipanggil layout panel dan tiap halaman/aksi; profil harus ada dan `is_active`, jika tidak sesi dihapus lewat `/admin/keluar`. Sesuai Cache Components, pembacaan sesi ada di dalam `<Suspense>`. Login dibatasi 10 percobaan/15 menit per hash IP (`src/lib/rate-limit.ts`, tabel `rate_limits`, atomik). Env baru `IP_HASH_SALT`. Seed admin: `npm run db:seed-admin` (idempoten; user yang sudah ada tidak diubah password-nya). Diuji end-to-end di build produksi dengan akun sementara yang sudah dihapus. **Admin asli belum dibuat**: menunggu `SEED_ADMIN_EMAIL` dari pemilik.
+- Catatan: CLI Supabase menampilkan kunci secret tersamar kecuali memakai `--reveal`; `.env.local` sudah memakai kunci lengkap.
 
 ---
 
