@@ -570,7 +570,7 @@ NEXT_PUBLIC_GA_ID=
 ## 15. Progress Tracker (Claude Code wajib memperbarui)
 
 - [x] **M0** Fondasi: [x] M0.1  [x] M0.2  [x] M0.3
-- [ ] **M1** Database/Auth: [x] M1.1  [x] M1.2  [x] M1.3  [ ] M1.4
+- [ ] **M1** Database/Auth: [x] M1.1  [x] M1.2  [x] M1.3  [x] M1.4
 - [ ] **M2** Admin listing: [ ] M2.1  [ ] M2.2  [ ] M2.3  [ ] M2.4  [ ] M2.5  [ ] M2.6
 - [ ] **M3** Situs publik: [ ] M3.1  [ ] M3.2  [ ] M3.3  [ ] M3.4
 - [ ] **M4** Leads & titip: [ ] M4.1  [ ] M4.2  [ ] M4.3  [ ] M4.4
@@ -590,6 +590,7 @@ NEXT_PUBLIC_GA_ID=
 - M1.2 (18 Des 2026): registry di `src/lib/property-types/` (rumah, kavling, kontrakan, kos). Field atribut ditulis sekali per jenis; skema Zod (`strictObject`, kunci asing ditolak) dibentuk otomatis dari field tersebut, plus aturan lintas-field bila perlu (kos: kamar tersedia ≤ jumlah kamar). Tiap jenis juga mendefinisikan mode + periode harga yang diizinkan, kolom umum yang relevan, filter khusus, dan chip spesifikasi untuk kartu. Pilihan yang tidak dirinci PRD dan saya tetapkan sendiri (mudah diubah): `orientation` = 8 arah mata angin; `parking` kos = tidak ada/motor/motor & mobil; `land_shape`, `contour`, `zoning` = teks bebas; kos `gender` wajib diisi. Periode sewa rumah/kontrakan/kos: bulanan & tahunan. Jenis aktif tanpa file registry (apartemen, villa, cluster) langsung error saat dipakai.
 - M1.3 (18 Des 2026): Supabase Auth via `@supabase/ssr` (hanya di server; cookie sesi `httpOnly`, `secure` di produksi, `sameSite=lax`). Lapis 1: `src/proxy.ts` (refresh sesi + redirect `/admin/*` ke `/admin/login?next=`). Lapis 2: `requireUser()`/`requireRole()` di `src/lib/auth.ts`, dipanggil layout panel dan tiap halaman/aksi; profil harus ada dan `is_active`, jika tidak sesi dihapus lewat `/admin/keluar`. Sesuai Cache Components, pembacaan sesi ada di dalam `<Suspense>`. Login dibatasi 10 percobaan/15 menit per hash IP (`src/lib/rate-limit.ts`, tabel `rate_limits`, atomik). Env baru `IP_HASH_SALT`. Seed admin: `npm run db:seed-admin` (idempoten; user yang sudah ada tidak diubah password-nya). Diuji end-to-end di build produksi dengan akun sementara yang sudah dihapus. **Admin asli belum dibuat**: menunggu `SEED_ADMIN_EMAIL` dari pemilik.
 - Catatan: CLI Supabase menampilkan kunci secret tersamar kecuali memakai `--reveal`; `.env.local` sudah memakai kunci lengkap.
+- M1.4 (18 Des 2026): bucket `property-images` (publik, maks. 5 MB/file, webp/jpeg/png) dan `owner-documents` (privat, maks. 10 MB, pdf/gambar) dibuat lewat `npm run db:setup-storage` (idempoten). Helper di `src/lib/storage.ts`: unggah dengan cek tipe dari *magic bytes* (MIME dari klien tidak dipercaya) + nama file acak, hapus, *signed URL* dokumen 60 detik. Teruji: URL publik dan peran anonim tidak bisa membuka dokumen; hanya *signed URL* server yang berhasil. Slug/short_id di `src/lib/slug.ts` (8 karakter tanpa huruf mirip). Seed `npm run db:seed` membuat 12 listing `[DUMMY]` (rumah 4, kavling 3, kontrakan 2, kos 3; status campur termasuk draft, negotiating, sold) dengan 3 foto placeholder buatan lokal (sharp, tanpa unduhan) dan data internal di 2 listing untuk uji kebocoran nanti; `npm run db:seed -- --clean` menghapus semua data dummy (checklist rilis). Diuji dengan admin sementara, lalu semua data uji dihapus. **Seed belum dijalankan untuk admin asli** (menunggu email admin).
 
 ---
 
