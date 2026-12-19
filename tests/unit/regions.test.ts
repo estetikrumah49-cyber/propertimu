@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { findRegionError, listDistricts, listProvinceOptions } from "@/lib/regions";
+import {
+  cityDisplayName,
+  cityFromSlug,
+  citySlug,
+  findRegionError,
+  listDistricts,
+  listProvinceOptions,
+} from "@/lib/regions";
 
 describe("regions", () => {
   it("lists all provinces with cities and capital coordinates", () => {
@@ -28,5 +35,33 @@ describe("regions", () => {
     expect(findRegionError({ ...ok, province: "Jabar" })?.field).toBe("province");
     expect(findRegionError({ ...ok, province: "Banten" })?.field).toBe("city");
     expect(findRegionError({ ...ok, district: "Serpong" })?.field).toBe("district");
+  });
+});
+
+describe("city slugs (PRD 10.1)", () => {
+  it("drops the Kota prefix and keeps Kabupaten only when a Kota has the same name", () => {
+    expect(citySlug("Kota Depok")).toBe("depok");
+    expect(citySlug("Kota Bogor")).toBe("bogor");
+    expect(citySlug("Kabupaten Bogor")).toBe("kabupaten-bogor");
+    expect(citySlug("Kabupaten Sleman")).toBe("sleman");
+    expect(citySlug("Jakarta Selatan")).toBe("jakarta-selatan");
+  });
+
+  it("maps slugs back to the stored city name", () => {
+    expect(cityFromSlug("depok")).toBe("Kota Depok");
+    expect(cityFromSlug("kabupaten-bogor")).toBe("Kabupaten Bogor");
+    expect(cityFromSlug("tidak-ada")).toBeNull();
+  });
+
+  it("is unique for every official city", () => {
+    const names = listProvinceOptions().flatMap((p) => p.cities.map((c) => c.name));
+    const slugs = new Set(names.map(citySlug));
+    expect(slugs.size).toBe(names.length);
+    for (const name of names) expect(cityFromSlug(citySlug(name))).toBe(name);
+  });
+
+  it("shortens names for display", () => {
+    expect(cityDisplayName("Kota Depok")).toBe("Depok");
+    expect(cityDisplayName("Kabupaten Bogor")).toBe("Kabupaten Bogor");
   });
 });
