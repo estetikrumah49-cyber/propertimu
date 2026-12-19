@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useMemo } from "react";
 import L from "leaflet";
 import { Circle, MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { APPROX_RADIUS_M } from "@/lib/location-privacy";
 
 // Leaflet map for the listing form's location tab (PRD FR-13). Browser-only: load it with
 // next/dynamic and ssr: false. Click the map to drop the pin, then drag it to adjust.
@@ -20,8 +21,6 @@ type Props = {
   onPick: (lat: number, lng: number) => void;
 };
 
-/** Radius of the "approximate area" circle on public pages (FR-03). */
-export const APPROX_RADIUS_M = 500;
 const PIN_ZOOM = 16;
 
 // A plain SVG pin: Leaflet's default icon images do not resolve through the bundler.

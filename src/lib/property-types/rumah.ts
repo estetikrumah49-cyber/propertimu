@@ -29,7 +29,14 @@ const fields = [
       { value: "renovasi", label: "Perlu renovasi" },
     ],
   },
-  { key: "year_built", label: "Tahun dibangun", kind: "integer", min: 1900, max: 2100 },
+  {
+    key: "year_built",
+    label: "Tahun dibangun",
+    kind: "integer",
+    min: 1900,
+    max: 2100,
+    noGrouping: true,
+  },
   { key: "kpr_available", label: "Bisa KPR", kind: "boolean" },
 ] as const satisfies readonly AttributeField[];
 

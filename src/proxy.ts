@@ -3,7 +3,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { LOGIN_PATH } from "@/lib/admin-paths";
 import { parseEnabledPropertyTypes } from "@/lib/property-types/codes";
 import { resolvePropertyTypes } from "@/lib/property-types";
+import { propertyPath } from "@/lib/public-urls";
+import { citySlug } from "@/lib/regions/city-slugs";
 import { decideSearchRoute, searchParamsToRecord } from "@/lib/search-routing";
+import { findPublicListingRoute } from "@/lib/services/listing-lookup";
+import { shortIdFromSlug } from "@/lib/slug";
 import { authCookieOptions, supabasePublicConfig } from "@/lib/supabase/cookie-options";
 
 // 1. Public listing URLs (PRD 10.1, FR-02): real 404s for unknown types/cities and 307
@@ -21,24 +25,54 @@ export async function proxy(request: NextRequest) {
 /** Path with no route, so Next renders the not-found page with status 404. */
 const NOT_FOUND_PATH = "/404";
 
-function listingProxy(request: NextRequest) {
+const notFoundResponse = (request: NextRequest) =>
+  NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url), { status: 404 });
+
+async function listingProxy(request: NextRequest) {
   let segments: string[];
   try {
     segments = request.nextUrl.pathname.split("/").filter(Boolean).map(decodeURIComponent);
   } catch {
-    return NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url), { status: 404 });
+    return notFoundResponse(request);
   }
   const types = resolvePropertyTypes(parseEnabledPropertyTypes(process.env.ENABLED_PROPERTY_TYPES));
+  if (segments.length === 4) return detailProxy(request, segments[3]!, types);
   const decision = decideSearchRoute(
     segments,
     searchParamsToRecord(request.nextUrl.searchParams),
     types,
   );
-  if (decision.kind === "not-found") {
-    return NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url), { status: 404 });
-  }
+  if (decision.kind === "not-found") return notFoundResponse(request);
   if (decision.kind === "redirect") {
     return NextResponse.redirect(new URL(decision.location, request.url), 307);
+  }
+  return NextResponse.next();
+}
+
+/**
+ * Detail page: the short_id at the end of the slug identifies the listing (PRD 10.1).
+ * Unknown or non-public listings get a real 404; an outdated slug, type or city gets a
+ * 301 to the canonical URL. One indexed lookup per detail request.
+ */
+async function detailProxy(
+  request: NextRequest,
+  slug: string,
+  types: ReturnType<typeof resolvePropertyTypes>,
+) {
+  const shortId = shortIdFromSlug(slug);
+  if (!shortId) return notFoundResponse(request);
+  const info = await findPublicListingRoute(shortId);
+  if (!info || !types.some((t) => t.code === info.type)) return notFoundResponse(request);
+  const canonical = propertyPath({
+    listingMode: info.listingMode,
+    type: info.type,
+    citySlug: citySlug(info.city),
+    slug: info.slug,
+  });
+  if (request.nextUrl.pathname !== canonical) {
+    const target = request.nextUrl.clone();
+    target.pathname = canonical;
+    return NextResponse.redirect(target, 301);
   }
   return NextResponse.next();
 }

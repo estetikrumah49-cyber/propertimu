@@ -2,13 +2,16 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { getDb } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
-import { LISTINGS_TAG } from "@/lib/cache-tags";
+import { LISTINGS_TAG, listingTag } from "@/lib/cache-tags";
 import type { PricePeriod } from "@/lib/format";
 import { getActivePropertyTypes } from "@/lib/property-types/active";
 import type { ListingMode, PropertyTypeCode } from "@/lib/property-types";
+import { approximateLocation } from "@/lib/location-privacy";
+import { describeSpecs, type SpecRow } from "@/lib/property-specs";
 import { propertyPath } from "@/lib/public-urls";
 import { cityDisplayName, citySlug } from "@/lib/regions";
 import { getPropertyImageUrl } from "@/lib/storage";
+import type { Certificate } from "@/lib/validators/property-form";
 
 // Public listing data (PRD FR-01, FR-02). Only columns that are safe for the public are
 // selected (PRD 9.2): never owner, internal, document or commission data, never staff
@@ -313,4 +316,180 @@ export async function getSearchFacets(
       .filter(Boolean)
       .sort((a, b) => a.localeCompare(b, "id")),
   };
+}
+
+// --- Detail page (FR-03) ---------------------------------------------------------------
+
+/** Statuses with a public detail page; sold/rented keep theirs with a banner (FR-02). */
+const DETAIL_STATUSES = ["published", "negotiating", "sold", "rented"] as const;
+export type DetailStatus = (typeof DETAIL_STATUSES)[number];
+
+export type PublicPropertyDetail = {
+  id: string;
+  shortId: string;
+  href: string;
+  title: string;
+  description: string;
+  type: PropertyTypeCode;
+  typeLabel: string;
+  listingMode: ListingMode;
+  status: DetailStatus;
+  price: number;
+  pricePeriod: PricePeriod;
+  priceNegotiable: boolean;
+  province: string;
+  city: string;
+  citySlug: string;
+  cityLabel: string;
+  district: string;
+  addressPublic: string | null;
+  /** Exact pin, or a shifted centre for the approximate circle (never the exact point). */
+  location: { lat: number; lng: number; exact: boolean } | null;
+  specs: SpecRow[];
+  chips: string[];
+  facilities: string[];
+  images: { url: string; alt: string; width: number | null; height: number | null }[];
+  isVerified: boolean;
+  isFeatured: boolean;
+  publishedAt: string | null;
+};
+
+const detailSelect = {
+  id: true,
+  shortId: true,
+  slug: true,
+  title: true,
+  description: true,
+  type: true,
+  listingMode: true,
+  status: true,
+  price: true,
+  pricePeriod: true,
+  priceNegotiable: true,
+  province: true,
+  city: true,
+  district: true,
+  addressPublic: true,
+  latitude: true,
+  longitude: true,
+  showExactLocation: true,
+  landAreaM2: true,
+  buildingAreaM2: true,
+  bedrooms: true,
+  bathrooms: true,
+  certificate: true,
+  attributes: true,
+  facilities: true,
+  isVerified: true,
+  isFeatured: true,
+  publishedAt: true,
+  coverImageId: true,
+  images: {
+    select: { id: true, storagePath: true, altText: true, width: true, height: true },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+  },
+} satisfies Prisma.PropertySelect;
+
+/** Public detail by short_id, or null when it does not exist or is not public. */
+export async function getPublicPropertyDetail(
+  shortId: string,
+): Promise<PublicPropertyDetail | null> {
+  "use cache";
+  cacheTag(LISTINGS_TAG);
+  cacheLife("hours");
+
+  const p = await getDb().property.findFirst({
+    where: {
+      shortId,
+      deletedAt: null,
+      status: { in: [...DETAIL_STATUSES] },
+      type: { in: activeTypeCodes() },
+    },
+    select: detailSelect,
+  });
+  if (!p) return null;
+  cacheTag(listingTag(p.id));
+
+  const def = getActivePropertyTypes().find((t) => t.code === p.type);
+  const lat = p.latitude?.toNumber();
+  const lng = p.longitude?.toNumber();
+  const attributes = (p.attributes ?? {}) as Record<string, unknown>;
+  const specSource = {
+    landAreaM2: p.landAreaM2?.toNumber() ?? null,
+    buildingAreaM2: p.buildingAreaM2?.toNumber() ?? null,
+    bedrooms: p.bedrooms,
+    bathrooms: p.bathrooms,
+    certificate: p.certificate as Certificate | null,
+    attributes,
+  };
+  // Cover first, then the rest in the admin's order.
+  const images = [...p.images].sort(
+    (a, b) => Number(b.id === p.coverImageId) - Number(a.id === p.coverImageId),
+  );
+  const slugOfCity = citySlug(p.city);
+
+  return {
+    id: p.id,
+    shortId: p.shortId,
+    href: propertyPath({
+      listingMode: p.listingMode,
+      type: p.type,
+      citySlug: slugOfCity,
+      slug: p.slug,
+    }),
+    title: p.title,
+    description: p.description,
+    type: p.type as PropertyTypeCode,
+    typeLabel: def?.label ?? p.type,
+    listingMode: p.listingMode,
+    status: p.status as DetailStatus,
+    price: Number(p.price),
+    pricePeriod: p.pricePeriod,
+    priceNegotiable: p.priceNegotiable,
+    province: p.province,
+    city: p.city,
+    citySlug: slugOfCity,
+    cityLabel: cityDisplayName(p.city),
+    district: p.district,
+    addressPublic: p.addressPublic,
+    location:
+      lat === undefined || lng === undefined
+        ? null
+        : p.showExactLocation
+          ? { lat, lng, exact: true }
+          : { ...approximateLocation(p.id, lat, lng), exact: false },
+    specs: def ? describeSpecs(def, specSource) : [],
+    chips: def?.specSummary({ ...specSource, price: Number(p.price) }) ?? [],
+    facilities: p.facilities,
+    images: images.map((img) => ({
+      url: getPropertyImageUrl(img.storagePath),
+      alt: img.altText || p.title,
+      width: img.width,
+      height: img.height,
+    })),
+    isVerified: p.isVerified,
+    isFeatured: p.isFeatured,
+    publishedAt: p.publishedAt?.toISOString() ?? null,
+  };
+}
+
+/** Listings of the same type in the same city (FR-03), newest first. */
+export async function getRelatedProperties(
+  propertyId: string,
+  mode: ListingMode,
+  type: PropertyTypeCode,
+  city: string,
+  take = 4,
+): Promise<PublicPropertyCard[]> {
+  "use cache";
+  cacheTag(LISTINGS_TAG);
+  cacheLife("hours");
+
+  const rows = await getDb().property.findMany({
+    where: { AND: [listedWhere(), { listingMode: mode, type, city, id: { not: propertyId } }] },
+    select: cardSelect,
+    orderBy: [{ publishedAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
+    take,
+  });
+  return rows.map(toCard);
 }

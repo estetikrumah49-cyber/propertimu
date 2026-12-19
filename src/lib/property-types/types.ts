@@ -19,7 +19,14 @@ type FieldBase = {
  * for `attributes` is derived from the same list, so the two never drift apart.
  */
 export type AttributeField =
-  | (FieldBase & { kind: "integer"; min?: number; max?: number; unit?: string })
+  | (FieldBase & {
+      kind: "integer";
+      min?: number;
+      max?: number;
+      unit?: string;
+      /** Show without thousand separators, e.g. a year ("2015", not "2.015"). */
+      noGrouping?: boolean;
+    })
   | (FieldBase & { kind: "decimal"; min?: number; max?: number; unit?: string })
   | (FieldBase & { kind: "currency" })
   | (FieldBase & { kind: "boolean" })
