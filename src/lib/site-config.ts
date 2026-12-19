@@ -1,14 +1,15 @@
 // Placeholder site settings. From M1 onward these values come from the `site_settings`
 // table (PRD 6.2, 16); this file is only the fallback until then.
-// Contact details are NOT known yet (PRD 16.4): keep placeholders, never invent real data.
+// Contact details (PRD 16.4): only use values the owner has provided; never invent data.
 
 export const siteConfig = {
   brandName: "Darsatara",
   tagline: "Properti terverifikasi, dibantu tim yang siap mendampingi Anda.",
-  /** Placeholder number from PRD 0.1, replace once the owner provides the real one. */
-  whatsappNumber: "6281234567890",
+  /** Agency WhatsApp number, provided by the owner (19 Dec 2026). E.164 without "+". */
+  whatsappNumber: "6282143632347",
+  /** Phone for "Telepon" buttons; the owner gave one number for WhatsApp and calls. */
+  phone: "6282143632347" as string | null,
   /** Unknown yet (PRD 16.4). Null values are hidden in the UI. */
-  phone: null as string | null,
   email: null as string | null,
   address: null as string | null,
   officeHours: null as string | null,

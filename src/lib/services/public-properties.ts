@@ -6,6 +6,7 @@ import { LISTINGS_TAG, listingTag } from "@/lib/cache-tags";
 import type { PricePeriod } from "@/lib/format";
 import { getActivePropertyTypes } from "@/lib/property-types/active";
 import type { ListingMode, PropertyTypeCode } from "@/lib/property-types";
+import { listingContactNumber } from "@/lib/contact";
 import { approximateLocation } from "@/lib/location-privacy";
 import { describeSpecs, type SpecRow } from "@/lib/property-specs";
 import { propertyPath } from "@/lib/public-urls";
@@ -352,6 +353,8 @@ export type PublicPropertyDetail = {
   isVerified: boolean;
   isFeatured: boolean;
   publishedAt: string | null;
+  /** Public contact: assigned staff or the agency number, never the owner's (FR-04). */
+  contactNumber: string;
 };
 
 const detailSelect = {
@@ -384,6 +387,8 @@ const detailSelect = {
   isFeatured: true,
   publishedAt: true,
   coverImageId: true,
+  // Only the staff member's public WhatsApp number; no name or other profile data.
+  assignedTo: { select: { phoneWa: true, isActive: true } },
   images: {
     select: { id: true, storagePath: true, altText: true, width: true, height: true },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
@@ -470,6 +475,7 @@ export async function getPublicPropertyDetail(
     isVerified: p.isVerified,
     isFeatured: p.isFeatured,
     publishedAt: p.publishedAt?.toISOString() ?? null,
+    contactNumber: listingContactNumber(p.assignedTo),
   };
 }
 

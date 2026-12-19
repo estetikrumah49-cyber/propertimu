@@ -24,11 +24,17 @@ import {
   type PublicPropertyDetail,
 } from "@/lib/services/public-properties";
 import { shortIdFromSlug } from "@/lib/slug";
+import { absoluteUrl, listingWhatsAppUrl } from "@/lib/contact";
+import {
+  ContactButtons,
+  StickyContactBar,
+  ViewTracker,
+} from "@/components/property/contact-actions";
 
 // Public detail page (PRD FR-03). The Proxy already answered unknown listings with a 404
 // and outdated URLs with a 301 (PRD 10.1); the checks here are the second layer.
 // Only public fields reach this page (PRD 9.2): no owner, internal or commission data.
-// The WhatsApp/phone CTA and the sticky mobile bar arrive in M3.4, the inquiry form in M4.1.
+// Contacts go to the assigned staff member or the agency (FR-04). Inquiry form: M4.1.
 
 type RouteParams = Promise<{ jenis: string; kota: string; slug: string }>;
 
@@ -62,9 +68,16 @@ async function PropertyDetail({ params }: { params: RouteParams }) {
   const closed = p.status === "sold" || p.status === "rented";
   const similarHref = listingPath(p.listingMode, p.type, p.citySlug);
   const locationLine = [p.district, p.cityLabel, p.province].filter(Boolean).join(", ");
+  const contact = {
+    propertyId: p.id,
+    phone: p.contactNumber,
+    whatsappUrl: listingWhatsAppUrl(p.contactNumber, p.title, absoluteUrl(p.href), closed),
+  };
 
   return (
-    <Container className="py-5 sm:py-8">
+    <Container className="pt-5 pb-28 sm:pt-8 lg:pb-8">
+      <ViewTracker propertyId={p.id} />
+      <StickyContactBar {...contact} />
       <Breadcrumbs p={p} />
 
       {closed && (
@@ -135,6 +148,7 @@ async function PropertyDetail({ params }: { params: RouteParams }) {
                 ))}
               </ul>
             )}
+            <ContactButtons {...contact} />
             <ShareButtons title={p.title} />
             <p className="border-t pt-3 text-xs text-muted-foreground">
               Kode listing <span className="font-mono">{p.shortId}</span>
