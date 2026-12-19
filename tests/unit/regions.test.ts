@@ -65,3 +65,20 @@ describe("city slugs (PRD 10.1)", () => {
     expect(cityDisplayName("Kabupaten Bogor")).toBe("Kabupaten Bogor");
   });
 });
+
+describe("matchCity", () => {
+  it("matches official names and loose input", async () => {
+    const { matchCity } = await import("@/lib/regions");
+    expect(matchCity("Kota Depok")).toEqual({ province: "Jawa Barat", city: "Kota Depok" });
+    expect(matchCity("  depok ")?.city).toBe("Kota Depok");
+    expect(matchCity("Kab. Bogor")?.city).toBe("Kabupaten Bogor");
+    expect(matchCity("kota bogor")?.city).toBe("Kota Bogor");
+  });
+
+  it("returns null for ambiguous or unknown names", async () => {
+    const { matchCity } = await import("@/lib/regions");
+    expect(matchCity("Bogor")).toBeNull();
+    expect(matchCity("Atlantis")).toBeNull();
+    expect(matchCity("")).toBeNull();
+  });
+});

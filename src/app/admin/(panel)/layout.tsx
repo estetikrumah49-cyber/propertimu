@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SIGN_OUT_PATH } from "@/lib/admin-paths";
 import { requireUser } from "@/lib/auth";
+import { countNewSubmissions } from "@/lib/services/admin-submissions";
 import { countNewLeads } from "@/lib/services/leads";
 import { siteConfig } from "@/lib/site-config";
 
@@ -22,7 +23,11 @@ export default function PanelLayout({ children }: LayoutProps<"/admin">) {
 
 async function AdminShell({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const badges = { "/admin/leads": await countNewLeads(user) };
+  const [newLeads, newSubmissions] = await Promise.all([
+    countNewLeads(user),
+    countNewSubmissions(),
+  ]);
+  const badges = { "/admin/leads": newLeads, "/admin/titipan": newSubmissions };
 
   return (
     <>

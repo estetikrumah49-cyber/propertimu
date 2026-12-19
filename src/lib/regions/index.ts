@@ -56,4 +56,27 @@ export function findRegionError(
   return null;
 }
 
+const normalizeCity = (name: string) =>
+  name.toLowerCase().replace(/[.,]/g, " ").replace(/\s+/g, " ").trim();
+const stripPrefix = (name: string) => name.replace(/^(kota|kabupaten|kab)\s+/, "");
+
+/**
+ * Matches free text typed by a visitor (e.g. "depok", "Kab. Bogor") to an official
+ * city/regency. Exact names win; without a prefix the match must be unambiguous
+ * ("Bogor" is both a city and a regency, so it returns null).
+ */
+export function matchCity(input: string): { province: string; city: string } | null {
+  const wanted = normalizeCity(input);
+  if (!wanted) return null;
+  const all = provinces.flatMap((p) => p.cities.map((c) => ({ province: p.name, city: c.name })));
+  const exact = all.filter((c) => normalizeCity(c.city) === wanted);
+  if (exact.length === 1) return exact[0]!;
+  const hasPrefix = stripPrefix(wanted) !== wanted;
+  const target = hasPrefix ? normalizeCity(wanted.replace(/^kab\s+/, "kabupaten ")) : wanted;
+  const loose = all.filter((c) =>
+    hasPrefix ? normalizeCity(c.city) === target : stripPrefix(normalizeCity(c.city)) === target,
+  );
+  return loose.length === 1 ? loose[0]! : null;
+}
+
 export { cityDisplayName, cityFromSlug, citySlug } from "./city-slugs";
