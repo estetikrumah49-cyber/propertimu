@@ -20,7 +20,7 @@ export const DOCUMENT_MIME_TYPES = [
 
 export type SniffedMime = (typeof DOCUMENT_MIME_TYPES)[number];
 
-const EXTENSION: Record<SniffedMime, string> = {
+export const MIME_EXTENSION: Record<SniffedMime, string> = {
   "application/pdf": "pdf",
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -72,7 +72,7 @@ export const checkDocumentFile = (bytes: Uint8Array) =>
 
 /** Random object names (PRD 9.1), grouped per property. */
 export function buildObjectPath(propertyId: string, mime: SniffedMime): string {
-  return `${propertyId}/${crypto.randomUUID()}.${EXTENSION[mime]}`;
+  return `${propertyId}/${crypto.randomUUID()}.${MIME_EXTENSION[mime]}`;
 }
 
 export function publicImageUrl(supabaseUrl: string, storagePath: string): string {

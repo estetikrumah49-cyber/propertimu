@@ -53,6 +53,28 @@ async function remove(bucket: string, paths: string[]): Promise<void> {
 export const deletePropertyImages = (paths: string[]) => remove(PROPERTY_IMAGES_BUCKET, paths);
 export const deleteOwnerDocuments = (paths: string[]) => remove(OWNER_DOCUMENTS_BUCKET, paths);
 
+/**
+ * One-time upload URL for a private owner document. Documents may be up to 10 MB, above
+ * the 4.5 MB request limit of Vercel Functions, so the browser sends the file straight
+ * to Storage. The caller must check the stored bytes with readOwnerDocument afterwards.
+ */
+export async function createDocumentUploadUrl(path: string): Promise<string> {
+  const { data, error } = await createSupabaseAdminClient()
+    .storage.from(OWNER_DOCUMENTS_BUCKET)
+    .createSignedUploadUrl(path);
+  if (error || !data) throw new Error("Could not create a document upload URL.");
+  return data.signedUrl;
+}
+
+/** Bytes of an uploaded owner document, or null when the object does not exist. */
+export async function readOwnerDocument(path: string): Promise<Uint8Array | null> {
+  const { data, error } = await createSupabaseAdminClient()
+    .storage.from(OWNER_DOCUMENTS_BUCKET)
+    .download(path);
+  if (error || !data) return null;
+  return new Uint8Array(await data.arrayBuffer());
+}
+
 /** Short-lived link to a private owner document (PRD 9.2). */
 export async function createDocumentSignedUrl(
   path: string,

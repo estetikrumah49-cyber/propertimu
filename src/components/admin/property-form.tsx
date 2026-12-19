@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { savePropertyAction } from "@/app/admin/(panel)/properti/actions";
 import { Field, getError, selectClass, type FormApi } from "@/components/admin/form-field";
 import { PropertyLocation } from "@/components/admin/property-location";
+import { RupiahInput } from "@/components/admin/rupiah-input";
 import type { ProvinceOption } from "@/lib/regions";
 import { formatPrice, type PricePeriod } from "@/lib/format";
 import { LISTING_MODE_LABELS } from "@/lib/property-status";
@@ -45,9 +46,11 @@ type Props = {
   submitLabel: string;
   /** Photo manager; only available once the listing exists (edit page). */
   photos?: React.ReactNode;
+  /** Owner, agreement and documents (FR-15); only available once the listing exists. */
+  internal?: React.ReactNode;
 };
 
-type Tab = "info" | "lokasi" | "spesifikasi" | "foto";
+type Tab = "info" | "lokasi" | "spesifikasi" | "foto" | "internal";
 
 const INFO_FIELDS = new Set([
   "title",
@@ -70,10 +73,10 @@ const LOCATION_FIELDS = new Set([
   "showExactLocation",
 ]);
 
-const UPCOMING_TABS = [
-  { value: "internal", label: "Data Internal" },
-  { value: "publikasi", label: "Publikasi" },
-] as const;
+const UPCOMING_TABS = [{ value: "publikasi", label: "Publikasi" }] as const;
+
+/** Tabs that live outside the <form> and save on their own. */
+const STANDALONE_TABS: readonly Tab[] = ["foto", "internal"];
 
 /** The tab that holds a field, so the form can jump to the first error. */
 function tabOf(key: string): Tab {
@@ -99,6 +102,7 @@ export function PropertyForm({
   provinces,
   submitLabel,
   photos,
+  internal,
 }: Props) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("info");
@@ -195,6 +199,7 @@ export function PropertyForm({
               Foto
             </TabsTrigger>
           )}
+          <StandaloneTab value="internal" label="Data Internal" available={Boolean(internal)} />
           {UPCOMING_TABS.map((t) => (
             <UpcomingTab key={t.value} {...t} />
           ))}
@@ -204,7 +209,7 @@ export function PropertyForm({
       <form
         onSubmit={handleSubmit(onValid, onInvalid)}
         noValidate
-        className={cn("space-y-4", tab === "foto" && "hidden")}
+        className={cn("space-y-4", STANDALONE_TABS.includes(tab) && "hidden")}
       >
         <TabsContent value="info" forceMount className="data-[state=inactive]:hidden">
           <Section>
@@ -368,6 +373,7 @@ export function PropertyForm({
           <Section>{photos}</Section>
         </TabsContent>
       )}
+      {internal && <TabsContent value="internal">{internal}</TabsContent>}
     </Tabs>
   );
 }
@@ -388,6 +394,27 @@ function TabTrigger({ value, label, errors }: { value: Tab; label: string; error
   );
 }
 
+function StandaloneTab({
+  value,
+  label,
+  available,
+}: {
+  value: Tab;
+  label: string;
+  available: boolean;
+}) {
+  return (
+    <TabsTrigger
+      value={value}
+      disabled={!available}
+      title={available ? undefined : "Simpan draf dulu untuk mengisi tab ini"}
+      className="min-h-9"
+    >
+      {label}
+    </TabsTrigger>
+  );
+}
+
 function UpcomingTab({ value, label }: { value: string; label: string }) {
   return (
     <TabsTrigger value={value} disabled title="Segera tersedia" className="min-h-9">
@@ -399,41 +426,6 @@ function UpcomingTab({ value, label }: { value: string; label: string }) {
 function Section({ children }: { children: React.ReactNode }) {
   return (
     <div className="mt-3 space-y-4 rounded-xl border bg-background p-4 sm:p-6">{children}</div>
-  );
-}
-
-const groupDigits = (digits: string) =>
-  digits ? new Intl.NumberFormat("id-ID").format(BigInt(digits)) : "";
-
-function RupiahInput({
-  id,
-  value,
-  onChange,
-  onBlur,
-  invalid,
-}: {
-  id: string;
-  value: string;
-  onChange: (digits: string) => void;
-  onBlur?: () => void;
-  invalid?: boolean;
-}) {
-  return (
-    <div className="relative">
-      <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">
-        Rp
-      </span>
-      <Input
-        id={id}
-        inputMode="numeric"
-        autoComplete="off"
-        value={groupDigits(value)}
-        onChange={(e) => onChange(priceDigits(e.target.value).slice(0, 16))}
-        onBlur={onBlur}
-        aria-invalid={invalid || undefined}
-        className="h-10 pl-9 tabular-nums"
-      />
-    </div>
   );
 }
 
