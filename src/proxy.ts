@@ -1,12 +1,49 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { LOGIN_PATH } from "@/lib/admin-paths";
+import { parseEnabledPropertyTypes } from "@/lib/property-types/codes";
+import { resolvePropertyTypes } from "@/lib/property-types";
+import { decideSearchRoute, searchParamsToRecord } from "@/lib/search-routing";
 import { authCookieOptions, supabasePublicConfig } from "@/lib/supabase/cookie-options";
 
-// Guards /admin/* (PRD FR-10) and refreshes the Supabase session cookie.
-// This is the first layer only: every admin page and server action checks again on the server.
+// 1. Public listing URLs (PRD 10.1, FR-02): real 404s for unknown types/cities and 307
+//    redirects from the filter form to the canonical path, before rendering starts
+//    (with Cache Components a streamed page cannot change its status code anymore).
+// 2. Guards /admin/* (PRD FR-10) and refreshes the Supabase session cookie. This is the
+//    first layer only: every admin page and server action checks again on the server.
 
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  if (pathname.startsWith("/admin")) return adminProxy(request);
+  return listingProxy(request);
+}
+
+/** Path with no route, so Next renders the not-found page with status 404. */
+const NOT_FOUND_PATH = "/404";
+
+function listingProxy(request: NextRequest) {
+  let segments: string[];
+  try {
+    segments = request.nextUrl.pathname.split("/").filter(Boolean).map(decodeURIComponent);
+  } catch {
+    return NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url), { status: 404 });
+  }
+  const types = resolvePropertyTypes(parseEnabledPropertyTypes(process.env.ENABLED_PROPERTY_TYPES));
+  const decision = decideSearchRoute(
+    segments,
+    searchParamsToRecord(request.nextUrl.searchParams),
+    types,
+  );
+  if (decision.kind === "not-found") {
+    return NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url), { status: 404 });
+  }
+  if (decision.kind === "redirect") {
+    return NextResponse.redirect(new URL(decision.location, request.url), 307);
+  }
+  return NextResponse.next();
+}
+
+async function adminProxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const { url, key } = supabasePublicConfig();
 
@@ -55,5 +92,5 @@ function withCookies(redirect: NextResponse, from: NextResponse) {
 }
 
 export const config = {
-  matcher: ["/admin", "/admin/:path*"],
+  matcher: ["/admin", "/admin/:path*", "/dijual", "/dijual/:path*", "/disewa", "/disewa/:path*"],
 };

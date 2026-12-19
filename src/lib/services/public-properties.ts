@@ -158,3 +158,159 @@ export async function getHomeData(): Promise<HomeData> {
       .sort((a, b) => a.name.localeCompare(b.name, "id")),
   };
 }
+
+// --- Search pages (FR-02) --------------------------------------------------------------
+
+export type SearchInput = {
+  mode: ListingMode;
+  type?: PropertyTypeCode;
+  /** Stored city name (resolved from the URL slug). */
+  city?: string;
+  district?: string;
+  q?: string;
+  priceMin?: number;
+  priceMax?: number;
+  landMin?: number;
+  buildingMin?: number;
+  bedroomsMin?: number;
+  bathroomsMin?: number;
+  certificate?: string;
+  period?: string;
+  attrs: Record<string, string | true>;
+  sort: "terbaru" | "harga-terendah" | "harga-tertinggi" | "luas-terbesar";
+  page: number;
+  pageSize: number;
+};
+
+export type SearchResult = {
+  items: PublicPropertyCard[];
+  total: number;
+  page: number;
+  pageCount: number;
+};
+
+function searchWhere(input: SearchInput): Prisma.PropertyWhereInput {
+  const and: Prisma.PropertyWhereInput[] = [listedWhere(), { listingMode: input.mode }];
+  if (input.type) and.push({ type: input.type });
+  if (input.city) and.push({ city: input.city });
+  if (input.district) and.push({ district: input.district });
+  if (input.q) {
+    const contains = { contains: input.q, mode: "insensitive" as const };
+    and.push({
+      OR: [
+        { title: contains },
+        { description: contains },
+        { district: contains },
+        { addressPublic: contains },
+      ],
+    });
+  }
+  if (input.priceMin || input.priceMax) {
+    and.push({
+      price: {
+        ...(input.priceMin ? { gte: input.priceMin } : {}),
+        ...(input.priceMax ? { lte: input.priceMax } : {}),
+      },
+    });
+  }
+  if (input.landMin) and.push({ landAreaM2: { gte: input.landMin } });
+  if (input.buildingMin) and.push({ buildingAreaM2: { gte: input.buildingMin } });
+  if (input.bedroomsMin) and.push({ bedrooms: { gte: input.bedroomsMin } });
+  if (input.bathroomsMin) and.push({ bathrooms: { gte: input.bathroomsMin } });
+  if (input.certificate) {
+    and.push({ certificate: input.certificate as Prisma.PropertyWhereInput["certificate"] });
+  }
+  if (input.period) {
+    and.push({ pricePeriod: input.period as Prisma.PropertyWhereInput["pricePeriod"] });
+  }
+  for (const [key, value] of Object.entries(input.attrs)) {
+    and.push({ attributes: { path: [key], equals: value } });
+  }
+  return { AND: and };
+}
+
+function searchOrder(input: SearchInput): Prisma.PropertyOrderByWithRelationInput[] {
+  const newest: Prisma.PropertyOrderByWithRelationInput[] = [
+    { publishedAt: { sort: "desc", nulls: "last" } },
+    { createdAt: "desc" },
+  ];
+  switch (input.sort) {
+    case "harga-terendah":
+      return [{ price: "asc" }, ...newest];
+    case "harga-tertinggi":
+      return [{ price: "desc" }, ...newest];
+    case "luas-terbesar":
+      // Land is what matters for plots; for buildings, floor area first.
+      return input.type === "kavling"
+        ? [{ landAreaM2: { sort: "desc", nulls: "last" } }, ...newest]
+        : [
+            { buildingAreaM2: { sort: "desc", nulls: "last" } },
+            { landAreaM2: { sort: "desc", nulls: "last" } },
+            ...newest,
+          ];
+    default:
+      return newest;
+  }
+}
+
+export async function searchPublicProperties(input: SearchInput): Promise<SearchResult> {
+  "use cache";
+  cacheTag(LISTINGS_TAG);
+  cacheLife("hours");
+
+  const db = getDb();
+  const where = searchWhere(input);
+  const total = await db.property.count({ where });
+  const pageCount = Math.max(1, Math.ceil(total / input.pageSize));
+  const page = Math.min(input.page, pageCount);
+  const rows = await db.property.findMany({
+    where,
+    select: cardSelect,
+    orderBy: searchOrder(input),
+    skip: (page - 1) * input.pageSize,
+    take: input.pageSize,
+  });
+  return { items: rows.map(toCard), total, page, pageCount };
+}
+
+export type SearchFacets = {
+  cities: { slug: string; name: string }[];
+  /** Districts with listings in the chosen city. */
+  districts: string[];
+};
+
+/** Choices for the city and district filters: only places that have listings. */
+export async function getSearchFacets(
+  mode: ListingMode,
+  type: PropertyTypeCode | undefined,
+  city: string | undefined,
+): Promise<SearchFacets> {
+  "use cache";
+  cacheTag(LISTINGS_TAG);
+  cacheLife("hours");
+
+  const db = getDb();
+  const where: Prisma.PropertyWhereInput = {
+    AND: [listedWhere(), { listingMode: mode }, type ? { type } : {}],
+  };
+  const [cityRows, districtRows] = await Promise.all([
+    db.property.findMany({ where, select: { city: true }, distinct: ["city"] }),
+    city
+      ? db.property.findMany({
+          where: { AND: [where, { city }] },
+          select: { district: true },
+          distinct: ["district"],
+        })
+      : Promise.resolve([]),
+  ]);
+  return {
+    cities: cityRows
+      .filter((c) => c.city)
+      .map((c) => ({ slug: citySlug(c.city), name: cityDisplayName(c.city) }))
+      .sort((a, b) => a.name.localeCompare(b.name, "id")),
+    districts: districtRows
+      .map((d) => d.district)
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b, "id")),
+  };
+}
