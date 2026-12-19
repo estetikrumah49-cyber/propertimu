@@ -11,7 +11,6 @@ import {
   StarIcon,
 } from "lucide-react";
 import { cn } from "cn";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -40,8 +39,9 @@ import {
   adminPropertyListHref,
   parseAdminPropertyListQuery,
   type AdminPropertyListQuery,
-  type PropertyStatus,
 } from "@/lib/validators/admin-property-list";
+import { StatusQuickChange } from "@/components/admin/status-quick-change";
+import { isPublicStatus } from "@/lib/publish-rules";
 import { toggleArchivedAction, toggleFeaturedAction } from "./actions";
 
 export const metadata: Metadata = { title: "Properti" };
@@ -212,15 +212,6 @@ function FilterSelect({
   );
 }
 
-const STATUS_BADGE: Record<PropertyStatus, React.ComponentProps<typeof Badge>["variant"]> = {
-  draft: "outline",
-  published: "default",
-  negotiating: "secondary",
-  sold: "secondary",
-  rented: "secondary",
-  archived: "ghost",
-};
-
 const dateFormat = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "medium",
   timeZone: "Asia/Jakarta",
@@ -279,7 +270,12 @@ function PropertyTable({ rows, showStaff }: { rows: AdminPropertyRow[]; showStaf
             </TableCell>
             <TableCell>{formatPrice(row.price, row.pricePeriod)}</TableCell>
             <TableCell>
-              <Badge variant={STATUS_BADGE[row.status]}>{PROPERTY_STATUS_LABELS[row.status]}</Badge>
+              <StatusQuickChange
+                propertyId={row.id}
+                title={row.title}
+                status={row.status}
+                mode={row.listingMode}
+              />
             </TableCell>
             {showStaff && (
               <TableCell className={cn(!row.assignedTo && "text-muted-foreground")}>
@@ -308,7 +304,7 @@ function QuickActions({ row }: { row: AdminPropertyRow }) {
 
   return (
     <div className="flex justify-end gap-1">
-      {!archived && (
+      {(isPublicStatus(row.status) || row.isFeatured) && (
         <form action={toggleFeaturedAction}>
           <input type="hidden" name="propertyId" value={row.id} />
           <input type="hidden" name="value" value={String(!row.isFeatured)} />

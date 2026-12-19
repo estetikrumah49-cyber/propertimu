@@ -3,7 +3,7 @@
 import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { setPropertyArchived, setPropertyFeatured } from "@/lib/services/admin-properties";
+import { revalidatePublicListing } from "@/lib/revalidate";
 import { createProperty, updateProperty, type SaveResult } from "@/lib/services/property-editor";
 import {
   deletePhoto,
@@ -12,6 +12,14 @@ import {
   updatePhotoAltText,
   type PhotoResult,
 } from "@/lib/services/property-photos";
+import {
+  changePropertyStatus,
+  setPropertyFeatured,
+  setPropertyVerified,
+  softDeleteProperty,
+  type StatusResult,
+} from "@/lib/services/property-status";
+import { PROPERTY_STATUSES } from "@/lib/validators/admin-property-list";
 import { propertyFormSchema } from "@/lib/validators/property-form";
 import {
   altTextSchema,
@@ -59,7 +67,10 @@ export async function savePropertyAction(
   const result = id
     ? await updateProperty(user, id.data, parsed.data)
     : await createProperty(user, parsed.data);
-  if (result.ok) revalidatePath("/admin/properti");
+  if (result.ok) {
+    revalidatePath("/admin/properti");
+    if (id) revalidatePublicListing(id.data);
+  }
   return result;
 }
 
@@ -67,7 +78,8 @@ export async function toggleFeaturedAction(formData: FormData): Promise<void> {
   const user = await requireUser();
   const parsed = parse(formData);
   if (!parsed.success) return;
-  await setPropertyFeatured(user, parsed.data.propertyId, parsed.data.value);
+  const result = await setPropertyFeatured(user, parsed.data.propertyId, parsed.data.value);
+  if (result.ok) revalidatePublicListing(parsed.data.propertyId);
   refresh();
 }
 
@@ -75,8 +87,61 @@ export async function toggleArchivedAction(formData: FormData): Promise<void> {
   const user = await requireUser();
   const parsed = parse(formData);
   if (!parsed.success) return;
-  await setPropertyArchived(user, parsed.data.propertyId, parsed.data.value);
+  const { propertyId, value: archive } = parsed.data;
+  const result = await changePropertyStatus(user, propertyId, archive ? "archived" : "draft");
+  if (result.ok) revalidatePublicListing(propertyId);
   refresh();
+}
+
+// Status & publication (PRD FR-16), used by the "Publikasi" tab and the listing table.
+
+const statusChangeSchema = z.object({ propertyId: z.uuid(), status: z.enum(PROPERTY_STATUSES) });
+const flagSchema = z.object({ propertyId: z.uuid(), value: z.boolean() });
+
+export async function changeStatusAction(
+  propertyId: string,
+  status: string,
+): Promise<StatusResult> {
+  const user = await requireUser();
+  const parsed = statusChangeSchema.safeParse({ propertyId, status });
+  if (!parsed.success) return { ok: false, error: "Status tidak valid." };
+  const result = await changePropertyStatus(user, parsed.data.propertyId, parsed.data.status);
+  if (result.ok) {
+    revalidatePublicListing(parsed.data.propertyId);
+    revalidatePath("/admin/properti");
+  }
+  return result;
+}
+
+export async function setFeaturedAction(propertyId: string, value: boolean): Promise<StatusResult> {
+  const user = await requireUser();
+  const parsed = flagSchema.safeParse({ propertyId, value });
+  if (!parsed.success) return { ok: false, error: "Permintaan tidak valid." };
+  const result = await setPropertyFeatured(user, parsed.data.propertyId, parsed.data.value);
+  if (result.ok) revalidatePublicListing(parsed.data.propertyId);
+  return result;
+}
+
+export async function setVerifiedAction(propertyId: string, value: boolean): Promise<StatusResult> {
+  const user = await requireUser();
+  const parsed = flagSchema.safeParse({ propertyId, value });
+  if (!parsed.success) return { ok: false, error: "Permintaan tidak valid." };
+  const result = await setPropertyVerified(user, parsed.data.propertyId, parsed.data.value);
+  if (result.ok) revalidatePublicListing(parsed.data.propertyId);
+  return result;
+}
+
+/** Soft delete (admin only). On success the client navigates back to the list. */
+export async function deletePropertyAction(propertyId: string): Promise<StatusResult> {
+  const user = await requireUser();
+  const parsed = z.uuid().safeParse(propertyId);
+  if (!parsed.success) return { ok: false, error: "Listing tidak ditemukan." };
+  const result = await softDeleteProperty(user, parsed.data);
+  if (result.ok) {
+    revalidatePublicListing(parsed.data);
+    revalidatePath("/admin/properti");
+  }
+  return result;
 }
 
 // Photo manager actions (FR-14). Upload goes through the route handler
@@ -86,7 +151,10 @@ export async function deletePhotoAction(propertyId: string, photoId: string): Pr
   const user = await requireUser();
   const parsed = photoRefSchema.safeParse({ propertyId, photoId });
   if (!parsed.success) return { ok: false, error: "Foto tidak ditemukan." };
-  return deletePhoto(user, parsed.data.propertyId, parsed.data.photoId);
+  return withPublicRevalidate(
+    parsed.data.propertyId,
+    await deletePhoto(user, parsed.data.propertyId, parsed.data.photoId),
+  );
 }
 
 export async function setCoverPhotoAction(
@@ -96,7 +164,10 @@ export async function setCoverPhotoAction(
   const user = await requireUser();
   const parsed = photoRefSchema.safeParse({ propertyId, photoId });
   if (!parsed.success) return { ok: false, error: "Foto tidak ditemukan." };
-  return setCoverPhoto(user, parsed.data.propertyId, parsed.data.photoId);
+  return withPublicRevalidate(
+    parsed.data.propertyId,
+    await setCoverPhoto(user, parsed.data.propertyId, parsed.data.photoId),
+  );
 }
 
 export async function reorderPhotosAction(
@@ -106,7 +177,10 @@ export async function reorderPhotosAction(
   const user = await requireUser();
   const parsed = reorderPhotosSchema.safeParse({ propertyId, photoIds });
   if (!parsed.success) return { ok: false, error: "Urutan foto tidak valid." };
-  return reorderPhotos(user, parsed.data.propertyId, parsed.data.photoIds);
+  return withPublicRevalidate(
+    parsed.data.propertyId,
+    await reorderPhotos(user, parsed.data.propertyId, parsed.data.photoIds),
+  );
 }
 
 export async function updatePhotoAltTextAction(
@@ -119,5 +193,18 @@ export async function updatePhotoAltTextAction(
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Teks tidak valid." };
   }
-  return updatePhotoAltText(user, parsed.data.propertyId, parsed.data.photoId, parsed.data.altText);
+  return withPublicRevalidate(
+    parsed.data.propertyId,
+    await updatePhotoAltText(
+      user,
+      parsed.data.propertyId,
+      parsed.data.photoId,
+      parsed.data.altText,
+    ),
+  );
+}
+
+function withPublicRevalidate<T extends { ok: boolean }>(propertyId: string, result: T): T {
+  if (result.ok) revalidatePublicListing(propertyId);
+  return result;
 }

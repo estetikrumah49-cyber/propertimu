@@ -7,6 +7,7 @@ import { z } from "zod";
 import { PropertyForm } from "@/components/admin/property-form";
 import { PropertyInternal } from "@/components/admin/property-internal";
 import { PropertyPhotos } from "@/components/admin/property-photos";
+import { PropertyPublication } from "@/components/admin/property-publication";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth";
@@ -16,6 +17,7 @@ import { listProvinceOptions } from "@/lib/regions";
 import { getEditableProperty, listAssignableStaff } from "@/lib/services/property-editor";
 import { getInternalData } from "@/lib/services/property-internal";
 import { listPhotos } from "@/lib/services/property-photos";
+import { getPublicationState } from "@/lib/services/property-status";
 
 export const metadata: Metadata = { title: "Ubah listing" };
 
@@ -46,15 +48,16 @@ async function EditProperty({
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const [property, photos, internal, staff, query] = await Promise.all([
+  const [property, photos, internal, publication, staff, query] = await Promise.all([
     getEditableProperty(user, id),
     listPhotos(user, id),
     getInternalData(user, id),
+    getPublicationState(user, id),
     user.role === "admin" ? listAssignableStaff() : Promise.resolve(null),
     searchParams,
   ]);
   // Staff without access get the same 404 as a missing listing (no existence leak).
-  if (!property || !photos || !internal) notFound();
+  if (!property || !photos || !internal || !publication) notFound();
 
   const typeCodes = getEnabledPropertyTypes();
   if (!typeCodes.includes(property.values.type as (typeof typeCodes)[number])) {
@@ -75,7 +78,7 @@ async function EditProperty({
       </div>
       {query.baru === "1" && (
         <p role="status" className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
-          Draf tersimpan. Lengkapi tab lainnya saat sudah tersedia.
+          Draf tersimpan. Lengkapi foto, lokasi, dan data internal, lalu tayangkan di tab Publikasi.
         </p>
       )}
       <PropertyForm
@@ -87,6 +90,13 @@ async function EditProperty({
         submitLabel={property.status === "draft" ? "Simpan draf" : "Simpan perubahan"}
         photos={<PropertyPhotos propertyId={property.id} initialPhotos={photos} />}
         internal={<PropertyInternal propertyId={property.id} initial={internal} />}
+        publication={
+          <PropertyPublication
+            propertyId={property.id}
+            state={publication}
+            isAdmin={user.role === "admin"}
+          />
+        }
       />
     </>
   );

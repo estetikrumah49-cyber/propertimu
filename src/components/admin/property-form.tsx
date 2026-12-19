@@ -33,8 +33,8 @@ import {
   type PropertyFormValues,
 } from "@/lib/validators/property-form";
 
-// Listing form (PRD FR-13). Tabs not built yet are shown disabled so the final shape
-// (Info Dasar → Lokasi → Spesifikasi → Foto → Data Internal → Publikasi) is visible.
+// Listing form (PRD FR-13): Info Dasar → Lokasi → Spesifikasi are one form; Foto, Data
+// Internal and Publikasi save on their own and only exist once the draft is saved.
 
 type Props = {
   propertyId: string | null;
@@ -48,9 +48,11 @@ type Props = {
   photos?: React.ReactNode;
   /** Owner, agreement and documents (FR-15); only available once the listing exists. */
   internal?: React.ReactNode;
+  /** Status, publish requirements and flags (FR-16); only once the listing exists. */
+  publication?: React.ReactNode;
 };
 
-type Tab = "info" | "lokasi" | "spesifikasi" | "foto" | "internal";
+type Tab = "info" | "lokasi" | "spesifikasi" | "foto" | "internal" | "publikasi";
 
 const INFO_FIELDS = new Set([
   "title",
@@ -73,10 +75,8 @@ const LOCATION_FIELDS = new Set([
   "showExactLocation",
 ]);
 
-const UPCOMING_TABS = [{ value: "publikasi", label: "Publikasi" }] as const;
-
 /** Tabs that live outside the <form> and save on their own. */
-const STANDALONE_TABS: readonly Tab[] = ["foto", "internal"];
+const STANDALONE_TABS: readonly Tab[] = ["foto", "internal", "publikasi"];
 
 /** The tab that holds a field, so the form can jump to the first error. */
 function tabOf(key: string): Tab {
@@ -103,6 +103,7 @@ export function PropertyForm({
   submitLabel,
   photos,
   internal,
+  publication,
 }: Props) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("info");
@@ -179,7 +180,15 @@ export function PropertyForm({
   };
 
   return (
-    <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="space-y-4">
+    <Tabs
+      value={tab}
+      onValueChange={(v) => {
+        setTab(v as Tab);
+        // Photos and other tabs save on their own: re-read the publish requirements.
+        if (v === "publikasi") router.refresh();
+      }}
+      className="space-y-4"
+    >
       <div className="overflow-x-auto">
         <TabsList>
           <TabTrigger value="info" label="Info Dasar" errors={errorCount("info")} />
@@ -200,9 +209,7 @@ export function PropertyForm({
             </TabsTrigger>
           )}
           <StandaloneTab value="internal" label="Data Internal" available={Boolean(internal)} />
-          {UPCOMING_TABS.map((t) => (
-            <UpcomingTab key={t.value} {...t} />
-          ))}
+          <StandaloneTab value="publikasi" label="Publikasi" available={Boolean(publication)} />
         </TabsList>
       </div>
 
@@ -374,6 +381,7 @@ export function PropertyForm({
         </TabsContent>
       )}
       {internal && <TabsContent value="internal">{internal}</TabsContent>}
+      {publication && <TabsContent value="publikasi">{publication}</TabsContent>}
     </Tabs>
   );
 }
@@ -410,14 +418,6 @@ function StandaloneTab({
       title={available ? undefined : "Simpan draf dulu untuk mengisi tab ini"}
       className="min-h-9"
     >
-      {label}
-    </TabsTrigger>
-  );
-}
-
-function UpcomingTab({ value, label }: { value: string; label: string }) {
-  return (
-    <TabsTrigger value={value} disabled title="Segera tersedia" className="min-h-9">
       {label}
     </TabsTrigger>
   );

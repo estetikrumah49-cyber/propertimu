@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
+import { revalidatePublicListing } from "@/lib/revalidate";
 import { addPhoto } from "@/lib/services/property-photos";
 import { MAX_IMAGE_BYTES } from "@/lib/storage-rules";
 import { photoDimensionsSchema } from "@/lib/validators/property-photos";
@@ -43,5 +44,6 @@ export async function POST(request: Request, ctx: RouteContext<"/api/admin/prope
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   const result = await addPhoto(user, id, bytes, dims.data);
+  if (result.ok) revalidatePublicListing(id);
   return json(result, result.ok ? 200 : 400);
 }
