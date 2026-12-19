@@ -4,20 +4,25 @@ import { siteConfig } from "@/lib/site-config";
 
 describe("listingContactNumber", () => {
   it("uses the active assigned staff number, normalised", () => {
-    expect(listingContactNumber({ phoneWa: "0812-1111-2222", isActive: true })).toBe(
-      "6281211112222",
-    );
+    expect(
+      listingContactNumber(
+        { phoneWa: "0812-1111-2222", isActive: true },
+        siteConfig.whatsappNumber,
+      ),
+    ).toBe("6281211112222");
   });
 
   it("falls back to the agency number", () => {
-    expect(listingContactNumber(null)).toBe(siteConfig.whatsappNumber);
-    expect(listingContactNumber({ phoneWa: null, isActive: true })).toBe(siteConfig.whatsappNumber);
-    expect(listingContactNumber({ phoneWa: "081211112222", isActive: false })).toBe(
+    expect(listingContactNumber(null, siteConfig.whatsappNumber)).toBe(siteConfig.whatsappNumber);
+    expect(listingContactNumber({ phoneWa: null, isActive: true }, siteConfig.whatsappNumber)).toBe(
       siteConfig.whatsappNumber,
     );
-    expect(listingContactNumber({ phoneWa: "123", isActive: true })).toBe(
-      siteConfig.whatsappNumber,
-    );
+    expect(
+      listingContactNumber({ phoneWa: "081211112222", isActive: false }, siteConfig.whatsappNumber),
+    ).toBe(siteConfig.whatsappNumber);
+    expect(
+      listingContactNumber({ phoneWa: "123", isActive: true }, siteConfig.whatsappNumber),
+    ).toBe(siteConfig.whatsappNumber);
   });
 });
 

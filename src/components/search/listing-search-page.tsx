@@ -64,11 +64,15 @@ type Resolved = {
  * Second check after the Proxy (which already answered 404s and form redirects with
  * proper status codes): validates the path and parses the query.
  */
-function resolveSearch(segments: Segments, params: Params): Resolved {
+function resolveSearch(
+  segments: Segments,
+  params: Params,
+  activeTypes: PropertyTypeDefinition[],
+): Resolved {
   const path = [segments.mode, segments.jenis, segments.kota].filter(
     (s): s is string => s !== undefined,
   );
-  const decision = decideSearchRoute(path, params, getActivePropertyTypes());
+  const decision = decideSearchRoute(path, params, activeTypes);
   if (decision.kind === "not-found") notFound();
   if (decision.kind === "redirect") redirect(decision.location);
   const { mode, def, city } = decision;
@@ -92,8 +96,12 @@ export async function ListingSearchPage({
   segments: Promise<Segments>;
   searchParams: Promise<Params>;
 }) {
-  const [seg, params] = await Promise.all([segments, searchParams]);
-  const { mode, def, city, basePath, query } = resolveSearch(seg, params);
+  const [seg, params, activeTypes] = await Promise.all([
+    segments,
+    searchParams,
+    getActivePropertyTypes(),
+  ]);
+  const { mode, def, city, basePath, query } = resolveSearch(seg, params, activeTypes);
 
   const [result, facets] = await Promise.all([
     searchPublicProperties({
@@ -147,14 +155,21 @@ export async function ListingSearchPage({
       <div className="mt-5 grid gap-6 lg:grid-cols-[280px_1fr]">
         <aside>
           <FilterPanel activeCount={activeFilterCount(query)}>
-            <SearchFilters mode={mode} def={def} city={city} query={query} facets={facets} />
+            <SearchFilters
+              types={typesForMode(activeTypes, mode)}
+              mode={mode}
+              def={def}
+              city={city}
+              query={query}
+              facets={facets}
+            />
           </FilterPanel>
         </aside>
 
         <section aria-label="Hasil pencarian" className="min-w-0">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2">
-              {typesForMode(getActivePropertyTypes(), mode).map((t) => (
+              {typesForMode(activeTypes, mode).map((t) => (
                 <Link
                   key={t.code}
                   href={
@@ -236,14 +251,15 @@ function SearchFilters({
   city,
   query,
   facets,
+  types,
 }: {
+  types: PropertyTypeDefinition[];
   mode: ListingMode;
   def?: PropertyTypeDefinition;
   city?: { name: string; slug: string };
   query: PublicSearchQuery;
   facets: SearchFacets;
 }) {
-  const types = typesForMode(getActivePropertyTypes(), mode);
   const c = def?.commonFields;
   const show = {
     rooms: !c || c.bedrooms,
@@ -580,7 +596,7 @@ export async function searchMetadata(segments: Promise<Segments>): Promise<{ tit
   const seg = await segments;
   const mode = MODE_BY_SEGMENT[seg.mode];
   if (!mode) return { title: "Halaman tidak ditemukan" };
-  const def = typesForMode(getActivePropertyTypes(), mode).find((t) => t.code === seg.jenis);
+  const def = typesForMode(await getActivePropertyTypes(), mode).find((t) => t.code === seg.jenis);
   const city = seg.kota ? (cityFromSlug(seg.kota) ?? undefined) : undefined;
   return { title: searchTitle(mode, def, city) };
 }

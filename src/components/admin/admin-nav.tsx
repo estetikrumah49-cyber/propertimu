@@ -42,14 +42,8 @@ const NAV_ITEMS: AdminNavItem[] = [
   { href: "/admin/leads", label: "Leads", icon: InboxIcon },
   { href: "/admin/titipan", label: "Titipan", icon: HandshakeIcon },
   { href: "/admin/komisi", label: "Komisi", icon: WalletIcon, adminOnly: true },
-  { href: "/admin/staff", label: "Staff", icon: UsersIcon, adminOnly: true, soon: true },
-  {
-    href: "/admin/pengaturan",
-    label: "Pengaturan",
-    icon: SettingsIcon,
-    adminOnly: true,
-    soon: true,
-  },
+  { href: "/admin/staff", label: "Staff", icon: UsersIcon, adminOnly: true },
+  { href: "/admin/pengaturan", label: "Pengaturan", icon: SettingsIcon, adminOnly: true },
 ];
 
 function isActive(pathname: string, href: string) {

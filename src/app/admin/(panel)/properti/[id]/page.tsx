@@ -11,7 +11,7 @@ import { PropertyPublication } from "@/components/admin/property-publication";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth";
-import { getEnabledPropertyTypes } from "@/lib/env";
+import { getEnabledTypeCodes } from "@/lib/services/site-settings";
 import { PROPERTY_STATUS_LABELS } from "@/lib/property-status";
 import { listProvinceOptions } from "@/lib/regions";
 import { getEditableProperty, listAssignableStaff } from "@/lib/services/property-editor";
@@ -59,7 +59,7 @@ async function EditProperty({
   // Staff without access get the same 404 as a missing listing (no existence leak).
   if (!property || !photos || !internal || !publication) notFound();
 
-  const typeCodes = getEnabledPropertyTypes();
+  const typeCodes = await getEnabledTypeCodes();
   if (!typeCodes.includes(property.values.type as (typeof typeCodes)[number])) {
     typeCodes.push(property.values.type as (typeof typeCodes)[number]);
   }

@@ -1,9 +1,17 @@
+import Image from "next/image";
 import Link from "next/link";
-import { siteConfig } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
 
-/** Text wordmark placeholder until the owner provides a logo (PRD 16.1). */
-export function BrandLogo({ className }: { className?: string }) {
+/** Uploaded logo (PRD FR-20), or a text wordmark when there is none. */
+export function BrandLogo({
+  name,
+  logoUrl,
+  className,
+}: {
+  name: string;
+  logoUrl: string | null;
+  className?: string;
+}) {
   return (
     <Link
       href="/"
@@ -12,13 +20,26 @@ export function BrandLogo({ className }: { className?: string }) {
         className,
       )}
     >
-      <span
-        aria-hidden
-        className="grid size-8 place-items-center rounded-lg bg-primary text-sm text-primary-foreground"
-      >
-        {siteConfig.brandName.charAt(0)}
-      </span>
-      {siteConfig.brandName}
+      {logoUrl ? (
+        <Image
+          src={logoUrl}
+          alt={name}
+          width={160}
+          height={40}
+          className="h-9 w-auto max-w-40 object-contain"
+          priority
+        />
+      ) : (
+        <>
+          <span
+            aria-hidden
+            className="grid size-8 place-items-center rounded-lg bg-primary text-sm text-primary-foreground"
+          >
+            {name.charAt(0)}
+          </span>
+          {name}
+        </>
+      )}
     </Link>
   );
 }

@@ -1,14 +1,21 @@
 import { buildWhatsAppUrl, normalizePhone } from "@/lib/format";
-import { siteConfig } from "@/lib/site-config";
 
 // Listing contact (PRD FR-03, FR-04): the assigned staff member's WhatsApp number when
 // set and active, otherwise the agency number. The owner's number is never used.
 
+export function staffContactNumber(
+  assigned: { phoneWa: string | null; isActive: boolean } | null,
+): string | null {
+  const staff = assigned?.isActive && assigned.phoneWa ? normalizePhone(assigned.phoneWa) : "";
+  return /^62\d{8,13}$/.test(staff) ? staff : null;
+}
+
+/** The number a listing's WhatsApp and call buttons use. */
 export function listingContactNumber(
   assigned: { phoneWa: string | null; isActive: boolean } | null,
+  agencyNumber: string,
 ): string {
-  const staff = assigned?.isActive && assigned.phoneWa ? normalizePhone(assigned.phoneWa) : "";
-  return /^62\d{8,13}$/.test(staff) ? staff : siteConfig.whatsappNumber;
+  return staffContactNumber(assigned) ?? agencyNumber;
 }
 
 /** Absolute page URL for messages; relative when the site URL is not configured. */

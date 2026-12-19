@@ -12,7 +12,7 @@ import { buildWhatsAppUrl, formatPriceFull } from "@/lib/format";
 import { LISTING_MODE_LABELS } from "@/lib/property-status";
 import { PROPERTY_TYPE_REGISTRY } from "@/lib/property-types";
 import { getSubmission } from "@/lib/services/admin-submissions";
-import { siteConfig } from "@/lib/site-config";
+import { getSiteSettings } from "@/lib/services/site-settings";
 
 // "Titipan" detail (PRD FR-18): the owner's data, status, and "Jadikan listing draft".
 
@@ -48,13 +48,13 @@ async function SubmissionDetail({
   const user = await requireUser();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const s = await getSubmission(id);
+  const [s, settings] = await Promise.all([getSubmission(id), getSiteSettings()]);
   if (!s) notFound();
 
   const typeLabel = PROPERTY_TYPE_REGISTRY[s.type]?.label ?? s.type;
   const whatsappUrl = buildWhatsAppUrl(
     s.phone,
-    `Halo ${s.name}, saya ${user.fullName} dari ${siteConfig.brandName}. Terima kasih sudah menitipkan ${typeLabel.toLowerCase()} Anda di ${s.city}. Kapan kami bisa berdiskusi lebih lanjut?`,
+    `Halo ${s.name}, saya ${user.fullName} dari ${settings.brandName}. Terima kasih sudah menitipkan ${typeLabel.toLowerCase()} Anda di ${s.city}. Kapan kami bisa berdiskusi lebih lanjut?`,
   );
   const converted = s.convertedProperty;
 

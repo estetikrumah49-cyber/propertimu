@@ -2,7 +2,7 @@ import "server-only";
 import type { CurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
-import { getEnabledPropertyTypes } from "@/lib/env";
+import { getEnabledTypeCodes } from "@/lib/services/site-settings";
 import { formatPriceFull } from "@/lib/format";
 import { PROPERTY_TYPE_REGISTRY } from "@/lib/property-types";
 import { cityDisplayName, matchCity } from "@/lib/regions";
@@ -130,7 +130,7 @@ export async function convertSubmissionToDraft(
   if (!s) return { ok: false, error: "Titipan tidak ditemukan." };
   if (s.convertedPropertyId) return { ok: false, error: "Titipan ini sudah dijadikan listing." };
   const def = PROPERTY_TYPE_REGISTRY[s.type];
-  if (!def || !getEnabledPropertyTypes().includes(s.type)) {
+  if (!def || !(await getEnabledTypeCodes()).includes(s.type)) {
     return { ok: false, error: "Jenis properti ini sedang tidak aktif." };
   }
   const periods = def.modes[s.listingMode];

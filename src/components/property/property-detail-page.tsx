@@ -26,6 +26,7 @@ import {
 import { shortIdFromSlug } from "@/lib/slug";
 import { InquiryForm } from "@/components/property/inquiry-form";
 import { absoluteUrl, listingWhatsAppUrl } from "@/lib/contact";
+import { getSiteSettings } from "@/lib/services/site-settings";
 import {
   ContactButtons,
   StickyContactBar,
@@ -65,15 +66,16 @@ export function PropertyDetailRoute({ params }: { params: RouteParams }) {
 }
 
 async function PropertyDetail({ params }: { params: RouteParams }) {
-  const p = await loadDetail(params);
+  const [p, settings] = await Promise.all([loadDetail(params), getSiteSettings()]);
   if (!p) notFound();
+  const contactNumber = p.contactNumber ?? settings.whatsappNumber;
   const closed = p.status === "sold" || p.status === "rented";
   const similarHref = listingPath(p.listingMode, p.type, p.citySlug);
   const locationLine = [p.district, p.cityLabel, p.province].filter(Boolean).join(", ");
   const contact = {
     propertyId: p.id,
-    phone: p.contactNumber,
-    whatsappUrl: listingWhatsAppUrl(p.contactNumber, p.title, absoluteUrl(p.href), closed),
+    phone: contactNumber,
+    whatsappUrl: listingWhatsAppUrl(contactNumber, p.title, absoluteUrl(p.href), closed),
   };
 
   return (

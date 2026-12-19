@@ -5,7 +5,7 @@ import { ChevronLeftIcon } from "lucide-react";
 import { PropertyForm } from "@/components/admin/property-form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth";
-import { getEnabledPropertyTypes } from "@/lib/env";
+import { getEnabledTypeCodes } from "@/lib/services/site-settings";
 import { listProvinceOptions } from "@/lib/regions";
 import { listAssignableStaff } from "@/lib/services/property-editor";
 import { emptyPropertyForm } from "@/lib/validators/property-form";
@@ -36,7 +36,7 @@ export default function NewPropertyPage() {
 
 async function NewPropertyForm() {
   const user = await requireUser();
-  const typeCodes = getEnabledPropertyTypes();
+  const typeCodes = await getEnabledTypeCodes();
   const staff = user.role === "admin" ? await listAssignableStaff() : null;
   const first = typeCodes[0];
   if (!first) return <p>Belum ada jenis properti yang aktif.</p>;

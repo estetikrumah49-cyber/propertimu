@@ -1,9 +1,9 @@
 import "server-only";
-import { getEnabledPropertyTypes } from "@/lib/env";
+import { getEnabledTypeCodes } from "@/lib/services/site-settings";
 import { resolvePropertyTypes } from "./index";
 import type { PropertyTypeDefinition } from "./types";
 
-/** Enabled property types with their definitions, for admin and public pages (PRD 4). */
-export function getActivePropertyTypes(): PropertyTypeDefinition[] {
-  return resolvePropertyTypes(getEnabledPropertyTypes());
+/** Enabled property types with their definitions, for admin and public pages (PRD 4, FR-20). */
+export async function getActivePropertyTypes(): Promise<PropertyTypeDefinition[]> {
+  return resolvePropertyTypes(await getEnabledTypeCodes());
 }

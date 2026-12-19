@@ -1,11 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { LOGIN_PATH } from "@/lib/admin-paths";
-import { parseEnabledPropertyTypes } from "@/lib/property-types/codes";
+import { LOGIN_PATH, SET_PASSWORD_PATH } from "@/lib/admin-paths";
 import { resolvePropertyTypes } from "@/lib/property-types";
 import { propertyPath } from "@/lib/public-urls";
 import { citySlug } from "@/lib/regions/city-slugs";
 import { decideSearchRoute, searchParamsToRecord } from "@/lib/search-routing";
+import { enabledTypeCodesForProxy } from "@/lib/services/enabled-types-proxy";
 import { findPublicListingRoute } from "@/lib/services/listing-lookup";
 import { shortIdFromSlug } from "@/lib/slug";
 import { authCookieOptions, supabasePublicConfig } from "@/lib/supabase/cookie-options";
@@ -35,7 +35,7 @@ async function listingProxy(request: NextRequest) {
   } catch {
     return notFoundResponse(request);
   }
-  const types = resolvePropertyTypes(parseEnabledPropertyTypes(process.env.ENABLED_PROPERTY_TYPES));
+  const types = resolvePropertyTypes(await enabledTypeCodesForProxy());
   if (segments.length === 4) return detailProxy(request, segments[3]!, types);
   const decision = decideSearchRoute(
     segments,
@@ -100,6 +100,13 @@ async function adminProxy(request: NextRequest) {
   const signedIn = Boolean(data?.claims?.sub);
   const { pathname } = request.nextUrl;
   const onLogin = pathname === LOGIN_PATH;
+
+  // The password page works with or without a session (the email link brings its own).
+  if (pathname === SET_PASSWORD_PATH) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    return response;
+  }
 
   if (!signedIn && !onLogin) {
     const target = request.nextUrl.clone();

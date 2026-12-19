@@ -4,7 +4,9 @@ import {
   DOCUMENT_URL_TTL_SECONDS,
   OWNER_DOCUMENTS_BUCKET,
   PROPERTY_IMAGES_BUCKET,
+  buildLogoPath,
   buildObjectPath,
+  checkLogoFile,
   checkDocumentFile,
   checkImageFile,
   publicImageUrl,
@@ -31,6 +33,15 @@ export async function uploadPropertyImage(
   const path = buildObjectPath(propertyId, check.mime);
   const error = await upload(PROPERTY_IMAGES_BUCKET, path, bytes, check.mime);
   return error ? { ok: false, error: "Gagal mengunggah foto. Coba lagi." } : { ok: true, path };
+}
+
+/** Site logo, stored in the public images bucket under site/ (PRD FR-20). */
+export async function uploadSiteLogo(bytes: Uint8Array): Promise<UploadResult> {
+  const check = checkLogoFile(bytes);
+  if (!check.ok) return check;
+  const path = buildLogoPath(check.mime);
+  const error = await upload(PROPERTY_IMAGES_BUCKET, path, bytes, check.mime);
+  return error ? { ok: false, error: "Gagal mengunggah logo. Coba lagi." } : { ok: true, path };
 }
 
 export async function uploadOwnerDocument(

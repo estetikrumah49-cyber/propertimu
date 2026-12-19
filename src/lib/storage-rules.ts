@@ -79,3 +79,13 @@ export function publicImageUrl(supabaseUrl: string, storagePath: string): string
   const encoded = storagePath.split("/").map(encodeURIComponent).join("/");
   return `${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/public/${PROPERTY_IMAGES_BUCKET}/${encoded}`;
 }
+
+/** Site logo (PRD FR-20): small raster image only (no SVG, which can carry scripts). */
+export const MAX_LOGO_BYTES = 1024 * 1024;
+
+export const checkLogoFile = (bytes: Uint8Array) =>
+  checkFile(bytes, IMAGE_MIME_TYPES, MAX_LOGO_BYTES, "Logo");
+
+export function buildLogoPath(mime: SniffedMime): string {
+  return `site/logo-${crypto.randomUUID()}.${MIME_EXTENSION[mime]}`;
+}

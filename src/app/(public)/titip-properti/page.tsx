@@ -5,16 +5,19 @@ import { OwnerSubmissionForm, type TypeOption } from "@/components/titip/owner-s
 import { buildWhatsAppUrl } from "@/lib/format";
 import { getActivePropertyTypes } from "@/lib/property-types/active";
 import { listProvinceOptions } from "@/lib/regions";
-import { siteConfig } from "@/lib/site-config";
+import { getSiteSettings } from "@/lib/services/site-settings";
 
 // /titip-properti (PRD FR-06): how consignment works, the form, and a short FAQ.
 // The copy avoids business terms that are not known yet (fees, response times); those
 // are explained by the team and agreed in writing (PRD 16.4).
 
-export const metadata: Metadata = {
-  title: "Titip Properti",
-  description: `Titipkan rumah, tanah, atau properti sewaan Anda untuk dipasarkan oleh ${siteConfig.brandName}.`,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { brandName } = await getSiteSettings();
+  return {
+    title: "Titip Properti",
+    description: `Titipkan rumah, tanah, atau properti sewaan Anda untuk dipasarkan oleh ${brandName}.`,
+  };
+}
 
 const STEPS = [
   {
@@ -54,8 +57,9 @@ const FAQ = [
   },
 ];
 
-export default function TitipPropertiPage() {
-  const types: TypeOption[] = getActivePropertyTypes().map((t) => ({
+export default async function TitipPropertiPage() {
+  const [activeTypes, settings] = await Promise.all([getActivePropertyTypes(), getSiteSettings()]);
+  const types: TypeOption[] = activeTypes.map((t) => ({
     code: t.code,
     label: t.label,
     modes: (["jual", "sewa"] as const).filter((m) => m in t.modes),
@@ -64,7 +68,7 @@ export default function TitipPropertiPage() {
     ...new Set(listProvinceOptions().flatMap((p) => p.cities.map((c) => c.name))),
   ].sort((a, b) => a.localeCompare(b, "id"));
   const whatsappUrl = buildWhatsAppUrl(
-    siteConfig.whatsappNumber,
+    settings.whatsappNumber,
     "Halo, saya baru saja mengisi form Titip Properti di situs Anda.",
   );
 

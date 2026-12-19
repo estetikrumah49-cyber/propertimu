@@ -2,18 +2,20 @@ import Link from "next/link";
 import { MessageCircleIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { buildWhatsAppUrl } from "@/lib/format";
-import { mainNav, siteConfig } from "@/lib/site-config";
+import { getSiteSettings, logoUrl } from "@/lib/services/site-settings";
+import { mainNav } from "@/lib/site-config";
 import { BrandLogo } from "./brand-logo";
 import { Container } from "./container";
 import { MobileNav } from "./mobile-nav";
 
-export function SiteHeader() {
-  const whatsappUrl = buildWhatsAppUrl(siteConfig.whatsappNumber);
+export async function SiteHeader() {
+  const settings = await getSiteSettings();
+  const whatsappUrl = buildWhatsAppUrl(settings.whatsappNumber);
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
       <Container className="flex h-16 items-center justify-between gap-4">
-        <BrandLogo />
+        <BrandLogo name={settings.brandName} logoUrl={logoUrl(settings)} />
         <nav aria-label="Navigasi utama" className="hidden items-center gap-1 md:flex">
           {mainNav.map((item) => (
             <Link
@@ -32,7 +34,7 @@ export function SiteHeader() {
               Hubungi via WhatsApp
             </a>
           </Button>
-          <MobileNav items={mainNav} brandName={siteConfig.brandName} whatsappUrl={whatsappUrl} />
+          <MobileNav items={mainNav} brandName={settings.brandName} whatsappUrl={whatsappUrl} />
         </div>
       </Container>
     </header>

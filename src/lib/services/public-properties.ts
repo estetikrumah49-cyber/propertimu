@@ -2,11 +2,12 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { getDb } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
-import { LISTINGS_TAG, listingTag } from "@/lib/cache-tags";
+import { LISTINGS_TAG, SITE_SETTINGS_TAG, listingTag } from "@/lib/cache-tags";
 import type { PricePeriod } from "@/lib/format";
 import { getActivePropertyTypes } from "@/lib/property-types/active";
 import type { ListingMode, PropertyTypeCode } from "@/lib/property-types";
-import { listingContactNumber } from "@/lib/contact";
+import type { PropertyTypeDefinition } from "@/lib/property-types/types";
+import { staffContactNumber } from "@/lib/contact";
 import { approximateLocation } from "@/lib/location-privacy";
 import { describeSpecs, type SpecRow } from "@/lib/property-specs";
 import { propertyPath } from "@/lib/public-urls";
@@ -67,20 +68,27 @@ const cardSelect = {
 
 type CardRow = Prisma.PropertyGetPayload<{ select: typeof cardSelect }>;
 
-function activeTypeCodes(): PropertyTypeCode[] {
-  return getActivePropertyTypes().map((t) => t.code);
+type Types = PropertyTypeDefinition[];
+
+/**
+ * Active types for a cached query. Tags the cache entry with the settings tag too, so
+ * switching a type on or off (PRD FR-20) refreshes every public list.
+ */
+async function cachedTypes(): Promise<Types> {
+  cacheTag(SITE_SETTINGS_TAG);
+  return getActivePropertyTypes();
 }
 
-function listedWhere(): Prisma.PropertyWhereInput {
+function listedWhere(types: Types): Prisma.PropertyWhereInput {
   return {
     deletedAt: null,
     status: { in: [...LISTED_STATUSES] },
-    type: { in: activeTypeCodes() },
+    type: { in: types.map((t) => t.code) },
   };
 }
 
-function toCard(p: CardRow): PublicPropertyCard {
-  const def = getActivePropertyTypes().find((t) => t.code === p.type);
+function toCard(p: CardRow, types: Types): PublicPropertyCard {
+  const def = types.find((t) => t.code === p.type);
   const image = p.coverImage ?? p.images[0] ?? null;
   const price = Number(p.price);
   return {
@@ -129,8 +137,9 @@ export async function getHomeData(): Promise<HomeData> {
   cacheTag(LISTINGS_TAG);
   cacheLife("hours");
 
+  const types = await cachedTypes();
   const db = getDb();
-  const where = listedWhere();
+  const where = listedWhere(types);
   const [featured, latest, groups, cityRows] = await Promise.all([
     db.property.findMany({
       where: { ...where, isFeatured: true },
@@ -149,8 +158,8 @@ export async function getHomeData(): Promise<HomeData> {
   ]);
 
   return {
-    featured: featured.map(toCard),
-    latest: latest.map(toCard),
+    featured: featured.map((p) => toCard(p, types)),
+    latest: latest.map((p) => toCard(p, types)),
     typeCounts: groups.map((g) => ({
       type: g.type as PropertyTypeCode,
       mode: g.listingMode,
@@ -193,8 +202,8 @@ export type SearchResult = {
   pageCount: number;
 };
 
-function searchWhere(input: SearchInput): Prisma.PropertyWhereInput {
-  const and: Prisma.PropertyWhereInput[] = [listedWhere(), { listingMode: input.mode }];
+function searchWhere(input: SearchInput, types: Types): Prisma.PropertyWhereInput {
+  const and: Prisma.PropertyWhereInput[] = [listedWhere(types), { listingMode: input.mode }];
   if (input.type) and.push({ type: input.type });
   if (input.city) and.push({ city: input.city });
   if (input.district) and.push({ district: input.district });
@@ -262,8 +271,9 @@ export async function searchPublicProperties(input: SearchInput): Promise<Search
   cacheTag(LISTINGS_TAG);
   cacheLife("hours");
 
+  const types = await cachedTypes();
   const db = getDb();
-  const where = searchWhere(input);
+  const where = searchWhere(input, types);
   const total = await db.property.count({ where });
   const pageCount = Math.max(1, Math.ceil(total / input.pageSize));
   const page = Math.min(input.page, pageCount);
@@ -274,7 +284,7 @@ export async function searchPublicProperties(input: SearchInput): Promise<Search
     skip: (page - 1) * input.pageSize,
     take: input.pageSize,
   });
-  return { items: rows.map(toCard), total, page, pageCount };
+  return { items: rows.map((p) => toCard(p, types)), total, page, pageCount };
 }
 
 export type SearchFacets = {
@@ -293,9 +303,10 @@ export async function getSearchFacets(
   cacheTag(LISTINGS_TAG);
   cacheLife("hours");
 
+  const types = await cachedTypes();
   const db = getDb();
   const where: Prisma.PropertyWhereInput = {
-    AND: [listedWhere(), { listingMode: mode }, type ? { type } : {}],
+    AND: [listedWhere(types), { listingMode: mode }, type ? { type } : {}],
   };
   const [cityRows, districtRows] = await Promise.all([
     db.property.findMany({ where, select: { city: true }, distinct: ["city"] }),
@@ -354,7 +365,8 @@ export type PublicPropertyDetail = {
   isFeatured: boolean;
   publishedAt: string | null;
   /** Public contact: assigned staff or the agency number, never the owner's (FR-04). */
-  contactNumber: string;
+  /** Assigned staff WhatsApp number; null = use the agency number from settings. */
+  contactNumber: string | null;
 };
 
 const detailSelect = {
@@ -403,19 +415,20 @@ export async function getPublicPropertyDetail(
   cacheTag(LISTINGS_TAG);
   cacheLife("hours");
 
+  const types = await cachedTypes();
   const p = await getDb().property.findFirst({
     where: {
       shortId,
       deletedAt: null,
       status: { in: [...DETAIL_STATUSES] },
-      type: { in: activeTypeCodes() },
+      type: { in: types.map((t) => t.code) },
     },
     select: detailSelect,
   });
   if (!p) return null;
   cacheTag(listingTag(p.id));
 
-  const def = getActivePropertyTypes().find((t) => t.code === p.type);
+  const def = types.find((t) => t.code === p.type);
   const lat = p.latitude?.toNumber();
   const lng = p.longitude?.toNumber();
   const attributes = (p.attributes ?? {}) as Record<string, unknown>;
@@ -475,7 +488,7 @@ export async function getPublicPropertyDetail(
     isVerified: p.isVerified,
     isFeatured: p.isFeatured,
     publishedAt: p.publishedAt?.toISOString() ?? null,
-    contactNumber: listingContactNumber(p.assignedTo),
+    contactNumber: staffContactNumber(p.assignedTo),
   };
 }
 
@@ -491,11 +504,14 @@ export async function getRelatedProperties(
   cacheTag(LISTINGS_TAG);
   cacheLife("hours");
 
+  const types = await cachedTypes();
   const rows = await getDb().property.findMany({
-    where: { AND: [listedWhere(), { listingMode: mode, type, city, id: { not: propertyId } }] },
+    where: {
+      AND: [listedWhere(types), { listingMode: mode, type, city, id: { not: propertyId } }],
+    },
     select: cardSelect,
     orderBy: [{ publishedAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
     take,
   });
-  return rows.map(toCard);
+  return rows.map((p) => toCard(p, types));
 }

@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb } from "@/lib/db";
-import { getEnabledPropertyTypes } from "@/lib/env";
+import { getEnabledTypeCodes } from "@/lib/services/site-settings";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import {
   SUBMISSION_LIMIT_PER_HOUR,
@@ -21,7 +21,7 @@ export async function createOwnerSubmission(
   input: OwnerSubmissionInput,
   ipHash: string,
 ): Promise<CreateSubmissionResult> {
-  if (!getEnabledPropertyTypes().includes(input.type))
+  if (!(await getEnabledTypeCodes()).includes(input.type))
     return { ok: false, reason: "inactive-type" };
   const limit = await consumeRateLimit(limitKey(ipHash), SUBMISSION_LIMIT_PER_HOUR, 3600);
   if (!limit.ok) {

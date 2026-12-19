@@ -10,7 +10,7 @@ import { requireUser } from "@/lib/auth";
 import { buildWhatsAppUrl } from "@/lib/format";
 import { isLeadOverdue, leadOpeningMessage } from "@/lib/lead-status";
 import { getLead, listAssignableProfiles } from "@/lib/services/leads";
-import { siteConfig } from "@/lib/site-config";
+import { getSiteSettings } from "@/lib/services/site-settings";
 import { z } from "zod";
 
 // Lead detail (PRD FR-17): contact, related listing, message, activity log, status,
@@ -44,9 +44,10 @@ async function LeadDetail({ params }: { params: PageProps<"/admin/leads/[id]">["
   const user = await requireUser();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const [lead, people] = await Promise.all([
+  const [lead, people, settings] = await Promise.all([
     getLead(user, id),
     user.role === "admin" ? listAssignableProfiles() : Promise.resolve([]),
+    getSiteSettings(),
   ]);
   if (!lead) notFound();
 
@@ -55,7 +56,7 @@ async function LeadDetail({ params }: { params: PageProps<"/admin/leads/[id]">["
     leadOpeningMessage({
       leadName: lead.name,
       staffName: user.fullName,
-      brandName: siteConfig.brandName,
+      brandName: settings.brandName,
       propertyTitle: lead.property?.title ?? null,
     }),
   );

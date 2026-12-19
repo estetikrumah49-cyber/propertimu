@@ -22,7 +22,7 @@ import type { ListingMode, PropertyTypeCode } from "@/lib/property-types";
 import { getActivePropertyTypes } from "@/lib/property-types/active";
 import { listingPath } from "@/lib/public-urls";
 import { getHomeData, type PublicPropertyCard } from "@/lib/services/public-properties";
-import { siteConfig } from "@/lib/site-config";
+import { getSiteSettings } from "@/lib/services/site-settings";
 
 // Home page (PRD FR-01): hero with quick search, categories (active types only),
 // featured and latest listings, why us, "Titip Properti" call to action, floating
@@ -57,8 +57,11 @@ const ADVANTAGES = [
 ];
 
 export default async function HomePage() {
-  const data = await getHomeData();
-  const types = getActivePropertyTypes();
+  const [data, types, settings] = await Promise.all([
+    getHomeData(),
+    getActivePropertyTypes(),
+    getSiteSettings(),
+  ]);
   const searchTypes: QuickSearchType[] = types.map((t) => ({
     code: t.code,
     label: t.label,
@@ -76,8 +79,8 @@ export default async function HomePage() {
     })),
   );
   const whatsappUrl = buildWhatsAppUrl(
-    siteConfig.whatsappNumber,
-    `Halo ${siteConfig.brandName}, saya ingin bertanya tentang properti.`,
+    settings.whatsappNumber,
+    `Halo ${settings.brandName}, saya ingin bertanya tentang properti.`,
   );
 
   return (
@@ -86,10 +89,10 @@ export default async function HomePage() {
         <Container className="py-10 sm:py-16">
           <div className="max-w-2xl">
             <h1 className="text-3xl leading-tight font-bold tracking-tight sm:text-5xl">
-              Temukan properti yang tepat untuk Anda
+              {settings.heroTitle}
             </h1>
             <p className="mt-3 text-base text-primary-foreground/85 sm:text-lg">
-              {siteConfig.tagline}
+              {settings.heroSubtitle}
             </p>
           </div>
           <div className="mt-6 max-w-3xl sm:mt-8">
@@ -150,7 +153,7 @@ export default async function HomePage() {
 
         <section aria-labelledby="keunggulan">
           <h2 id="keunggulan" className="text-2xl font-bold tracking-tight">
-            Kenapa {siteConfig.brandName}?
+            Kenapa {settings.brandName}?
           </h2>
           <ul className="mt-4 grid gap-4 md:grid-cols-3">
             {ADVANTAGES.map(({ icon: Icon, title, body }) => (

@@ -1,25 +1,32 @@
 import Link from "next/link";
 import { buildWhatsAppUrl } from "@/lib/format";
-import { legalNav, mainNav, siteConfig } from "@/lib/site-config";
+import { getSiteSettings, logoUrl } from "@/lib/services/site-settings";
+import { SOCIAL_KEYS, SOCIAL_LABELS } from "@/lib/site-settings";
+import { legalNav, mainNav } from "@/lib/site-config";
 import { BrandLogo } from "./brand-logo";
 import { Container } from "./container";
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const settings = await getSiteSettings();
+  const socials = SOCIAL_KEYS.flatMap((k) => {
+    const href = settings.social[k];
+    return href ? [{ key: k, label: SOCIAL_LABELS[k], href }] : [];
+  });
   const contacts = [
     {
       label: "WhatsApp",
-      value: `+${siteConfig.whatsappNumber}`,
-      href: buildWhatsAppUrl(siteConfig.whatsappNumber),
+      value: `+${settings.whatsappNumber}`,
+      href: buildWhatsAppUrl(settings.whatsappNumber),
     },
-    siteConfig.phone && {
+    settings.phone && {
       label: "Telepon",
-      value: siteConfig.phone,
-      href: `tel:${siteConfig.phone}`,
+      value: `+${settings.phone}`,
+      href: `tel:${settings.phone}`,
     },
-    siteConfig.email && {
+    settings.email && {
       label: "Email",
-      value: siteConfig.email,
-      href: `mailto:${siteConfig.email}`,
+      value: settings.email,
+      href: `mailto:${settings.email}`,
     },
   ].filter((c): c is { label: string; value: string; href: string } => Boolean(c));
 
@@ -27,8 +34,24 @@ export function SiteFooter() {
     <footer className="mt-auto border-t bg-secondary/60">
       <Container className="grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-3 lg:col-span-2">
-          <BrandLogo />
-          <p className="max-w-sm text-sm text-muted-foreground">{siteConfig.tagline}</p>
+          <BrandLogo name={settings.brandName} logoUrl={logoUrl(settings)} />
+          <p className="max-w-sm text-sm text-muted-foreground">{settings.heroSubtitle}</p>
+          {socials.length > 0 && (
+            <ul className="flex flex-wrap gap-x-4 text-sm" aria-label="Media sosial">
+              {socials.map((s) => (
+                <li key={s.key}>
+                  <a
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-9 items-center text-muted-foreground hover:text-foreground"
+                  >
+                    {s.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         <nav aria-label="Navigasi footer" className="space-y-3">
@@ -64,9 +87,9 @@ export function SiteFooter() {
                 </a>
               </li>
             ))}
-            {siteConfig.address && <li className="text-muted-foreground">{siteConfig.address}</li>}
-            {siteConfig.officeHours && (
-              <li className="text-muted-foreground">{siteConfig.officeHours}</li>
+            {settings.address && <li className="text-muted-foreground">{settings.address}</li>}
+            {settings.officeHours && (
+              <li className="text-muted-foreground">{settings.officeHours}</li>
             )}
           </ul>
         </div>
@@ -74,7 +97,7 @@ export function SiteFooter() {
 
       <div className="border-t">
         <Container className="flex flex-col gap-2 py-5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© {siteConfig.brandName}. Hak cipta dilindungi.</p>
+          <p>© {settings.brandName}. Hak cipta dilindungi.</p>
           <ul className="flex flex-wrap gap-x-4">
             {legalNav.map((item) => (
               <li key={item.href}>

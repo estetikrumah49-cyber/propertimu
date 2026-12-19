@@ -2,7 +2,7 @@ import "server-only";
 import type { CurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
-import { getEnabledPropertyTypes } from "@/lib/env";
+import { getEnabledTypeCodes } from "@/lib/services/site-settings";
 import { findRegionError } from "@/lib/regions";
 import { buildPropertySlug, generateShortId } from "@/lib/slug";
 import { propertyAccessScope } from "@/lib/services/admin-properties";
@@ -143,7 +143,7 @@ export async function createProperty(
   user: CurrentUser,
   data: PropertyFormOutput,
 ): Promise<SaveResult> {
-  if (!getEnabledPropertyTypes().includes(data.type)) return typeNotActive;
+  if (!(await getEnabledTypeCodes()).includes(data.type)) return typeNotActive;
   const badRegion = regionResult(data);
   if (badRegion) return badRegion;
 
@@ -187,7 +187,7 @@ export async function updateProperty(
   if (!current) return { ok: false, error: "Listing tidak ditemukan atau Anda tidak berhak." };
 
   // A listing of a since-disabled type can still be edited, but not switched to one.
-  if (data.type !== current.type && !getEnabledPropertyTypes().includes(data.type)) {
+  if (data.type !== current.type && !(await getEnabledTypeCodes()).includes(data.type)) {
     return typeNotActive;
   }
   const badRegion = regionResult(data);

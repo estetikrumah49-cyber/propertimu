@@ -8,7 +8,7 @@ import { SIGN_OUT_PATH } from "@/lib/admin-paths";
 import { requireUser } from "@/lib/auth";
 import { countNewSubmissions } from "@/lib/services/admin-submissions";
 import { countNewLeads } from "@/lib/services/leads";
-import { siteConfig } from "@/lib/site-config";
+import { getSiteSettings } from "@/lib/services/site-settings";
 
 // Every page in the panel renders inside AdminShell, which checks the session on the
 // server before any child renders (the proxy is only the first layer, PRD FR-10).
@@ -23,9 +23,10 @@ export default function PanelLayout({ children }: LayoutProps<"/admin">) {
 
 async function AdminShell({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const [newLeads, newSubmissions] = await Promise.all([
+  const [newLeads, newSubmissions, settings] = await Promise.all([
     countNewLeads(user),
     countNewSubmissions(),
+    getSiteSettings(),
   ]);
   const badges = { "/admin/leads": newLeads, "/admin/titipan": newSubmissions };
 
@@ -34,10 +35,9 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-30 border-b bg-background">
         <div className="flex h-14 w-full items-center justify-between gap-2 px-2 sm:px-4">
           <div className="flex items-center gap-1">
-            <AdminMobileNav role={user.role} brandName={siteConfig.brandName} badges={badges} />
+            <AdminMobileNav role={user.role} brandName={settings.brandName} badges={badges} />
             <Link href="/admin" className="px-2 font-bold text-primary">
-              {siteConfig.brandName}{" "}
-              <span className="font-normal text-muted-foreground">Admin</span>
+              {settings.brandName} <span className="font-normal text-muted-foreground">Admin</span>
             </Link>
           </div>
           <div className="flex items-center gap-3 text-sm">

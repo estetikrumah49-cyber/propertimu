@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { siteConfig } from "@/lib/site-config";
+import { getSiteSettings } from "@/lib/services/site-settings";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Masuk" };
@@ -17,7 +17,9 @@ export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
     <div className="flex flex-1 items-center justify-center px-4 py-12">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-xl">Masuk ke panel {siteConfig.brandName}</CardTitle>
+          <CardTitle className="text-xl">
+            Masuk ke panel <BrandName />
+          </CardTitle>
           <CardDescription>Khusus admin dan staff.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -28,6 +30,10 @@ export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
       </Card>
     </div>
   );
+}
+
+async function BrandName() {
+  return (await getSiteSettings()).brandName;
 }
 
 async function LoginFormWithParams({

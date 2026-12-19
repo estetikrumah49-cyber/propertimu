@@ -138,8 +138,8 @@ async function SubmissionList({
   );
 }
 
-function Filters({ query }: { query: AdminSubmissionListQuery }) {
-  const types = getActivePropertyTypes();
+async function Filters({ query }: { query: AdminSubmissionListQuery }) {
+  const types = await getActivePropertyTypes();
   return (
     <form
       method="get"

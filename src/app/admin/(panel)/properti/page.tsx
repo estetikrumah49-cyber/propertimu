@@ -113,7 +113,7 @@ const SORT_LABELS: Record<AdminPropertyListQuery["urut"], string> = {
   "klik-wa": "Klik WhatsApp terbanyak",
 };
 
-function Filters({
+async function Filters({
   query,
   user,
   staff,
@@ -122,7 +122,7 @@ function Filters({
   user: CurrentUser;
   staff: { id: string; fullName: string }[];
 }) {
-  const types = getActivePropertyTypes();
+  const types = await getActivePropertyTypes();
 
   return (
     <form
