@@ -168,7 +168,10 @@ export async function ListingSearchPage({
           </FilterPanel>
         </aside>
 
-        <section aria-label="Hasil pencarian" className="min-w-0">
+        <section aria-labelledby="hasil-pencarian" className="min-w-0">
+          <h2 id="hasil-pencarian" className="sr-only">
+            Hasil pencarian
+          </h2>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2">
               {typesForMode(activeTypes, mode).map((t) => (
@@ -202,9 +205,9 @@ export async function ListingSearchPage({
           {result.items.length > 0 ? (
             <>
               <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {result.items.map((p) => (
+                {result.items.map((p, i) => (
                   <li key={p.id} className="flex [&>article]:flex-1">
-                    <PropertyCard property={p} />
+                    <PropertyCard property={p} preload={i === 0} />
                   </li>
                 ))}
               </ul>

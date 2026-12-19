@@ -61,7 +61,7 @@
   --secondary: oklch(0.955 0.012 150);
   --secondary-foreground: oklch(0.3 0.06 160);
   --muted: oklch(0.96 0.006 95);
-  --muted-foreground: oklch(0.47 0.015 160);
+  --muted-foreground: oklch(0.44 0.015 160); /* ≥ 4.5:1 on --muted and --secondary (WCAG AA) */
   --accent: oklch(0.93 0.05 80);
   --accent-foreground: oklch(0.36 0.08 60);
   --destructive: oklch(0.577 0.245 27.325);
@@ -127,5 +127,17 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* Respect "reduce motion" (WCAG 2.3.3): no smooth scrolling, zoom or slide effects. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

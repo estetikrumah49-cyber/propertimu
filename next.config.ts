@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
+    // AVIF first (smallest), WebP fallback. Photo paths contain a random UUID and
+    // never change, so optimized copies can be cached for 30 days.
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 2592000,
     remotePatterns: supabaseHost
       ? [
           {

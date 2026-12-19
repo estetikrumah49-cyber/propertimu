@@ -32,6 +32,12 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      <a
+        href="#konten"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:shadow"
+      >
+        Langsung ke konten
+      </a>
       <header className="sticky top-0 z-30 border-b bg-background">
         <div className="flex h-14 w-full items-center justify-between gap-2 px-2 sm:px-4">
           <div className="flex items-center gap-1">
@@ -55,7 +61,9 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
       </header>
       <div className="flex flex-1">
         <AdminSidebar role={user.role} badges={badges} />
-        <main className="w-full min-w-0 flex-1 px-4 py-6 lg:px-6">{children}</main>
+        <main id="konten" className="w-full min-w-0 flex-1 px-4 py-6 lg:px-6">
+          {children}
+        </main>
       </div>
     </>
   );

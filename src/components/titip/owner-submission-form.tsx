@@ -80,7 +80,7 @@ export function OwnerSubmissionForm({ types, cities, whatsappUrl }: Props) {
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#128C7E] px-4 font-semibold text-white outline-none hover:bg-[#0f7a6d] focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#075E54] px-4 font-semibold text-white outline-none hover:bg-[#064C44] focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <MessageCircleIcon className="size-5" aria-hidden /> Lanjutkan via WhatsApp
         </a>

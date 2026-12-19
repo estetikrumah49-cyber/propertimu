@@ -67,6 +67,8 @@ export function LogoUpload({ logoUrl, brandName }: { logoUrl: string | null; bra
           accept="image/png,image/jpeg,image/webp"
           className="sr-only"
           id="logo-file"
+          aria-label="Pilih file logo"
+          tabIndex={-1}
           onChange={(e) => {
             const file = e.target.files?.[0];
             if (file) void upload(file);
