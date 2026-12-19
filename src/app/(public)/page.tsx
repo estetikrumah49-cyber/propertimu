@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { metaDescription, pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import {
   ArrowRightIcon,
@@ -55,6 +57,19 @@ const ADVANTAGES = [
     body: "Setiap listing terhubung ke tim kami. Tanyakan ketersediaan atau atur jadwal survei kapan saja.",
   },
 ];
+
+export async function generateMetadata(): Promise<Metadata> {
+  const s = await getSiteSettings();
+  return {
+    ...pageMetadata({
+      title: `${s.brandName}: properti dijual dan disewa`,
+      description: metaDescription(`${s.heroTitle}. ${s.heroSubtitle}`),
+      path: "/",
+    }),
+    // The home page title is the brand itself, without the "| Brand" suffix.
+    title: { absolute: `${s.brandName}: properti dijual dan disewa` },
+  };
+}
 
 export default async function HomePage() {
   const [data, types, settings] = await Promise.all([

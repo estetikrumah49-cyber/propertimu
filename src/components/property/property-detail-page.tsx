@@ -27,6 +27,14 @@ import { shortIdFromSlug } from "@/lib/slug";
 import { InquiryForm } from "@/components/property/inquiry-form";
 import { absoluteUrl, listingWhatsAppUrl } from "@/lib/contact";
 import { getSiteSettings } from "@/lib/services/site-settings";
+import type { Metadata } from "next";
+import {
+  breadcrumbJsonLd,
+  jsonLdString,
+  listingJsonLd,
+  metaDescription,
+  pageMetadata,
+} from "@/lib/seo";
 import {
   ContactButtons,
   StickyContactBar,
@@ -52,9 +60,68 @@ async function loadDetail(params: RouteParams) {
   return shortId ? getPublicPropertyDetail(shortId) : null;
 }
 
-export async function detailMetadata(params: RouteParams): Promise<{ title: string }> {
+export async function detailMetadata(params: RouteParams): Promise<Metadata> {
   const p = await loadDetail(params);
-  return { title: p ? p.title : "Properti tidak ditemukan" };
+  if (!p) return { title: "Properti tidak ditemukan", robots: { index: false } };
+  const where = [p.district, p.cityLabel].filter(Boolean).join(", ");
+  const price = formatPrice(p.price, p.pricePeriod);
+  const lead = `${p.typeLabel} ${LISTING_MODE_LABELS[p.listingMode].toLowerCase()} di ${where}, ${price}.`;
+  const cover = p.images[0];
+  return pageMetadata({
+    title: p.title,
+    description: metaDescription(`${lead} ${p.description}`),
+    path: p.href,
+    image: cover ? { url: cover.url, alt: cover.alt || p.title } : null,
+    type: "article",
+  });
+}
+
+function crumbs(p: PublicPropertyDetail) {
+  return [
+    { href: "/", label: "Beranda" },
+    { href: listingPath(p.listingMode), label: LISTING_MODE_LABELS[p.listingMode] },
+    { href: listingPath(p.listingMode, p.type), label: p.typeLabel },
+    { href: listingPath(p.listingMode, p.type, p.citySlug), label: p.cityLabel },
+  ];
+}
+
+function DetailJsonLd({
+  p,
+  brandName,
+  closed,
+}: {
+  p: PublicPropertyDetail;
+  brandName: string;
+  closed: boolean;
+}) {
+  const data = [
+    listingJsonLd({
+      title: p.title,
+      description: p.description,
+      path: p.href,
+      images: p.images.map((i) => i.url),
+      price: p.price,
+      pricePeriod: p.pricePeriod,
+      listingMode: p.listingMode,
+      closed,
+      district: p.district,
+      city: p.cityLabel,
+      province: p.province,
+      publishedAt: p.publishedAt,
+      brandName,
+    }),
+    breadcrumbJsonLd([
+      ...crumbs(p).map((c) => ({ name: c.label, path: c.href })),
+      { name: p.title, path: p.href },
+    ]),
+  ];
+  return (
+    <script
+      type="application/ld+json"
+      // JSON-LD must be inline; jsonLdString escapes "<" so text cannot close the tag.
+      dangerouslySetInnerHTML={{ __html: jsonLdString(data) }}
+    />
+  );
 }
 
 export function PropertyDetailRoute({ params }: { params: RouteParams }) {
@@ -81,6 +148,7 @@ async function PropertyDetail({ params }: { params: RouteParams }) {
   return (
     <Container className="pt-5 pb-28 sm:pt-8 lg:pb-8">
       <ViewTracker propertyId={p.id} />
+      <DetailJsonLd p={p} brandName={settings.brandName} closed={closed} />
       <StickyContactBar {...contact} />
       <Breadcrumbs p={p} />
 
@@ -259,12 +327,7 @@ async function PropertyDetail({ params }: { params: RouteParams }) {
 }
 
 function Breadcrumbs({ p }: { p: PublicPropertyDetail }) {
-  const items = [
-    { href: "/", label: "Beranda" },
-    { href: listingPath(p.listingMode), label: LISTING_MODE_LABELS[p.listingMode] },
-    { href: listingPath(p.listingMode, p.type), label: p.typeLabel },
-    { href: listingPath(p.listingMode, p.type, p.citySlug), label: p.cityLabel },
-  ];
+  const items = crumbs(p);
   return (
     <nav aria-label="Breadcrumb">
       <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">

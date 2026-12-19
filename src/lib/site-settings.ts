@@ -91,7 +91,10 @@ const phoneField = (label: string, required: boolean) =>
       }
       const n = normalizePhone(v);
       if (!WA_RE.test(n)) {
-        ctx.addIssue({ code: "custom", message: `${label.charAt(0).toUpperCase()}${label.slice(1)} tidak valid. Contoh: 0812-3456-7890.` });
+        ctx.addIssue({
+          code: "custom",
+          message: `${label.charAt(0).toUpperCase()}${label.slice(1)} tidak valid. Contoh: 0812-3456-7890.`,
+        });
       }
       return n;
     });

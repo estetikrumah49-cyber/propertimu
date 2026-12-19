@@ -364,8 +364,7 @@ export type PublicPropertyDetail = {
   isVerified: boolean;
   isFeatured: boolean;
   publishedAt: string | null;
-  /** Public contact: assigned staff or the agency number, never the owner's (FR-04). */
-  /** Assigned staff WhatsApp number; null = use the agency number from settings. */
+  /** Assigned staff WhatsApp number (never the owner's, FR-04); null = agency number. */
   contactNumber: string | null;
 };
 
@@ -514,4 +513,55 @@ export async function getRelatedProperties(
     take,
   });
   return rows.map((p) => toCard(p, types));
+}
+
+export type SitemapData = {
+  listings: { path: string; updatedAt: Date }[];
+  /** Type × city pages that have at least one listing. */
+  typeCities: { mode: ListingMode; type: PropertyTypeCode; citySlug: string; updatedAt: Date }[];
+  /** Active types and their modes (plain data: cached results must be serialisable). */
+  types: { code: PropertyTypeCode; modes: ListingMode[] }[];
+};
+
+/** Everything sitemap.xml lists (PRD 10.2): public listings and category pages. */
+export async function getSitemapData(): Promise<SitemapData> {
+  "use cache";
+  cacheTag(LISTINGS_TAG);
+  cacheLife("hours");
+
+  const types = await cachedTypes();
+  const rows = await getDb().property.findMany({
+    where: listedWhere(types),
+    select: { slug: true, listingMode: true, type: true, city: true, updatedAt: true },
+    orderBy: { updatedAt: "desc" },
+    take: 45_000,
+  });
+  const combos = new Map<string, SitemapData["typeCities"][number]>();
+  const listings = rows.map((r) => {
+    const slug = citySlug(r.city);
+    const key = `${r.listingMode}/${r.type}/${slug}`;
+    const known = combos.get(key);
+    if (!known || known.updatedAt < r.updatedAt) {
+      combos.set(key, {
+        mode: r.listingMode,
+        type: r.type as PropertyTypeCode,
+        citySlug: slug,
+        updatedAt: r.updatedAt,
+      });
+    }
+    return {
+      path: propertyPath({
+        listingMode: r.listingMode,
+        type: r.type,
+        citySlug: slug,
+        slug: r.slug,
+      }),
+      updatedAt: r.updatedAt,
+    };
+  });
+  return {
+    listings,
+    typeCities: [...combos.values()],
+    types: types.map((t) => ({ code: t.code, modes: Object.keys(t.modes) as ListingMode[] })),
+  };
 }

@@ -6,6 +6,7 @@ import { buildWhatsAppUrl } from "@/lib/format";
 import { getActivePropertyTypes } from "@/lib/property-types/active";
 import { listProvinceOptions } from "@/lib/regions";
 import { getSiteSettings } from "@/lib/services/site-settings";
+import { pageMetadata } from "@/lib/seo";
 
 // /titip-properti (PRD FR-06): how consignment works, the form, and a short FAQ.
 // The copy avoids business terms that are not known yet (fees, response times); those
@@ -13,10 +14,11 @@ import { getSiteSettings } from "@/lib/services/site-settings";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { brandName } = await getSiteSettings();
-  return {
+  return pageMetadata({
     title: "Titip Properti",
     description: `Titipkan rumah, tanah, atau properti sewaan Anda untuk dipasarkan oleh ${brandName}.`,
-  };
+    path: "/titip-properti",
+  });
 }
 
 const STEPS = [

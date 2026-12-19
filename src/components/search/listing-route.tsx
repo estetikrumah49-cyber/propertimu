@@ -27,6 +27,7 @@ export function listingRoute(mode: "dijual" | "disewa") {
 
   return {
     Page: ListingRoutePage,
-    generateMetadata: ({ params }: Pick<RouteProps, "params">) => searchMetadata(segments(params)),
+    generateMetadata: ({ params, searchParams }: RouteProps) =>
+      searchMetadata(segments(params), searchParams),
   };
 }

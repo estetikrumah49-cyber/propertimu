@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { hasQuery, pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ChevronLeftIcon, ChevronRightIcon, SearchXIcon } from "lucide-react";
@@ -592,11 +594,20 @@ export function ListingSearchSkeleton() {
 }
 
 /** Page title for a listing page; unknown segments fall back to a generic title. */
-export async function searchMetadata(segments: Promise<Segments>): Promise<{ title: string }> {
-  const seg = await segments;
+export async function searchMetadata(
+  segments: Promise<Segments>,
+  searchParams: Promise<Params>,
+): Promise<Metadata> {
+  const [seg, params] = await Promise.all([segments, searchParams]);
   const mode = MODE_BY_SEGMENT[seg.mode];
-  if (!mode) return { title: "Halaman tidak ditemukan" };
+  if (!mode) return { title: "Halaman tidak ditemukan", robots: { index: false } };
   const def = typesForMode(await getActivePropertyTypes(), mode).find((t) => t.code === seg.jenis);
   const city = seg.kota ? (cityFromSlug(seg.kota) ?? undefined) : undefined;
-  return { title: searchTitle(mode, def, city) };
+  const title = searchTitle(mode, def, city);
+  return pageMetadata({
+    title,
+    description: `${title}: daftar terbaru lengkap dengan harga, lokasi, foto, dan spesifikasi. Tanya langsung via WhatsApp.`,
+    path: listingPath(mode, def?.code, def && city ? seg.kota : undefined),
+    noindex: hasQuery(params),
+  });
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { buildWhatsAppUrl } from "@/lib/format";
+import { buildWhatsAppUrl, formatPhoneDisplay } from "@/lib/format";
 import { getSiteSettings, logoUrl } from "@/lib/services/site-settings";
 import { SOCIAL_KEYS, SOCIAL_LABELS } from "@/lib/site-settings";
 import { legalNav, mainNav } from "@/lib/site-config";
@@ -15,12 +15,12 @@ export async function SiteFooter() {
   const contacts = [
     {
       label: "WhatsApp",
-      value: `+${settings.whatsappNumber}`,
+      value: formatPhoneDisplay(settings.whatsappNumber),
       href: buildWhatsAppUrl(settings.whatsappNumber),
     },
     settings.phone && {
       label: "Telepon",
-      value: `+${settings.phone}`,
+      value: formatPhoneDisplay(settings.phone),
       href: `tel:${settings.phone}`,
     },
     settings.email && {

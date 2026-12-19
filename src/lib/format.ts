@@ -73,3 +73,10 @@ export function pricePerM2(price: Amount, areaM2: number | null | undefined): nu
   if (!areaM2 || areaM2 <= 0) return null;
   return Math.round(toNumber(price) / areaM2);
 }
+
+/** "6282143632347" -> "+62 821-4363-2347" for display. */
+export function formatPhoneDisplay(e164: string): string {
+  const n = normalizePhone(e164);
+  if (!/^62\d{8,13}$/.test(n)) return e164;
+  return `+62 ${n.slice(2, 5)}-${n.slice(5, 9)}-${n.slice(9)}`;
+}
