@@ -218,6 +218,7 @@ model Property {
   documents                OwnerDocument[]
   inquiries                Inquiry[]
   commissions              Commission[]
+  dailyStats               ListingDailyStat[]
   convertedFromSubmissions OwnerSubmission[]
 
   @@index([status, listingMode, type, city])
@@ -393,4 +394,19 @@ model RateLimit {
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("rate_limits")
+}
+
+/// Views and WhatsApp clicks per listing per day (WIB), for the dashboard's
+/// "most viewed in the last 30 days" (PRD FR-22). Same dedup as view_count.
+model ListingDailyStat {
+  propertyId String   @map("property_id") @db.Uuid
+  day        DateTime @db.Date
+  views      Int      @default(0)
+  waClicks   Int      @default(0) @map("wa_clicks")
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@id([propertyId, day])
+  @@index([day])
+  @@map("listing_daily_stats")
 }

@@ -31,5 +31,16 @@ export async function recordListingEvent(
     },
     data: { [field]: { increment: 1 } },
   });
-  return count > 0;
+  if (count === 0) return false;
+
+  // Per-day totals for the dashboard (PRD FR-22); the day is the calendar day in WIB.
+  const views = event === "view" ? 1 : 0;
+  const waClicks = event === "wa-click" ? 1 : 0;
+  await getDb().$executeRaw`
+    INSERT INTO listing_daily_stats (property_id, day, views, wa_clicks)
+    VALUES (${propertyId}::uuid, (now() AT TIME ZONE 'Asia/Jakarta')::date, ${views}, ${waClicks})
+    ON CONFLICT (property_id, day) DO UPDATE SET
+      views = listing_daily_stats.views + EXCLUDED.views,
+      wa_clicks = listing_daily_stats.wa_clicks + EXCLUDED.wa_clicks`;
+  return true;
 }

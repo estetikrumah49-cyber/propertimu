@@ -1,4 +1,5 @@
 import "server-only";
+import { io } from "next/cache";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
@@ -25,6 +26,8 @@ type SessionState =
 
 /** Reads the verified Supabase session and the matching active profile. Cached per request. */
 const getSessionState = cache(async (): Promise<SessionState> => {
+  // Supabase reads the clock (token expiry); keep that out of prerendering (Cache Components).
+  await io();
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;
