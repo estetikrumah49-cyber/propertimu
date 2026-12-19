@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SIGN_OUT_PATH } from "@/lib/admin-paths";
 import { requireUser } from "@/lib/auth";
+import { countNewLeads } from "@/lib/services/leads";
 import { siteConfig } from "@/lib/site-config";
 
 // Every page in the panel renders inside AdminShell, which checks the session on the
@@ -21,13 +22,14 @@ export default function PanelLayout({ children }: LayoutProps<"/admin">) {
 
 async function AdminShell({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
+  const badges = { "/admin/leads": await countNewLeads(user) };
 
   return (
     <>
       <header className="sticky top-0 z-30 border-b bg-background">
         <div className="flex h-14 w-full items-center justify-between gap-2 px-2 sm:px-4">
           <div className="flex items-center gap-1">
-            <AdminMobileNav role={user.role} brandName={siteConfig.brandName} />
+            <AdminMobileNav role={user.role} brandName={siteConfig.brandName} badges={badges} />
             <Link href="/admin" className="px-2 font-bold text-primary">
               {siteConfig.brandName}{" "}
               <span className="font-normal text-muted-foreground">Admin</span>
@@ -47,7 +49,7 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <div className="flex flex-1">
-        <AdminSidebar role={user.role} />
+        <AdminSidebar role={user.role} badges={badges} />
         <main className="w-full min-w-0 flex-1 px-4 py-6 lg:px-6">{children}</main>
       </div>
     </>
