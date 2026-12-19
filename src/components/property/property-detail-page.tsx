@@ -24,6 +24,7 @@ import {
   type PublicPropertyDetail,
 } from "@/lib/services/public-properties";
 import { shortIdFromSlug } from "@/lib/slug";
+import { InquiryForm } from "@/components/property/inquiry-form";
 import { absoluteUrl, listingWhatsAppUrl } from "@/lib/contact";
 import {
   ContactButtons,
@@ -34,7 +35,8 @@ import {
 // Public detail page (PRD FR-03). The Proxy already answered unknown listings with a 404
 // and outdated URLs with a 301 (PRD 10.1); the checks here are the second layer.
 // Only public fields reach this page (PRD 9.2): no owner, internal or commission data.
-// Contacts go to the assigned staff member or the agency (FR-04). Inquiry form: M4.1.
+// Contacts go to the assigned staff member or the agency (FR-04); the inquiry form
+// (FR-05) is hidden on sold/rented listings.
 
 type RouteParams = Promise<{ jenis: string; kota: string; slug: string }>;
 
@@ -149,6 +151,11 @@ async function PropertyDetail({ params }: { params: RouteParams }) {
               </ul>
             )}
             <ContactButtons {...contact} />
+            {!closed && (
+              <Button asChild variant="secondary" className="w-full">
+                <a href="#tanya">Kirim pertanyaan lewat form</a>
+              </Button>
+            )}
             <ShareButtons title={p.title} />
             <p className="border-t pt-3 text-xs text-muted-foreground">
               Kode listing <span className="font-mono">{p.shortId}</span>
@@ -227,6 +234,18 @@ async function PropertyDetail({ params }: { params: RouteParams }) {
               <p className="mt-2 text-sm text-muted-foreground">Peta lokasi belum tersedia.</p>
             )}
           </section>
+
+          {!closed && (
+            <section id="tanya" aria-labelledby="tanya-judul" className="scroll-mt-20">
+              <h2 id="tanya-judul" className="text-xl font-bold tracking-tight">
+                Tanya Properti Ini
+              </h2>
+              <p className="mt-1 mb-4 text-sm text-muted-foreground">
+                Tinggalkan pesan, tim kami akan menghubungi Anda melalui WhatsApp.
+              </p>
+              <InquiryForm propertyId={p.id} whatsappUrl={contact.whatsappUrl} />
+            </section>
+          )}
         </div>
       </div>
 
