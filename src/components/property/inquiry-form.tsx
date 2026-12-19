@@ -97,6 +97,7 @@ export function InquiryForm({ propertyId, whatsappUrl }: Props) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="inq-name" label="Nama" error={fieldError?.name}>
           <Input
+            className="h-10"
             id="inq-name"
             name="name"
             autoComplete="name"
@@ -110,6 +111,7 @@ export function InquiryForm({ propertyId, whatsappUrl }: Props) {
         </Field>
         <Field id="inq-phone" label="Nomor WhatsApp" error={fieldError?.phone}>
           <Input
+            className="h-10"
             id="inq-phone"
             name="phone"
             type="tel"
@@ -127,6 +129,7 @@ export function InquiryForm({ propertyId, whatsappUrl }: Props) {
       </div>
       <Field id="inq-email" label="Email (opsional)" error={fieldError?.email}>
         <Input
+          className="h-10"
           id="inq-email"
           name="email"
           type="email"
