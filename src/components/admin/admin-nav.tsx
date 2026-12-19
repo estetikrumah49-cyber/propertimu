@@ -41,7 +41,7 @@ const NAV_ITEMS: AdminNavItem[] = [
   { href: "/admin/properti", label: "Properti", icon: BuildingIcon },
   { href: "/admin/leads", label: "Leads", icon: InboxIcon },
   { href: "/admin/titipan", label: "Titipan", icon: HandshakeIcon },
-  { href: "/admin/komisi", label: "Komisi", icon: WalletIcon, adminOnly: true, soon: true },
+  { href: "/admin/komisi", label: "Komisi", icon: WalletIcon, adminOnly: true },
   { href: "/admin/staff", label: "Staff", icon: UsersIcon, adminOnly: true, soon: true },
   {
     href: "/admin/pengaturan",

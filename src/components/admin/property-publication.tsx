@@ -10,6 +10,7 @@ import {
   StarIcon,
   Trash2Icon,
 } from "lucide-react";
+import { CommissionPrompt } from "@/components/admin/commission-prompt";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,7 @@ export function PropertyPublication({
   const router = useRouter();
   const [error, setError] = useState<{ message: string; missing?: string[] } | null>(null);
   const [pendingKey, setPendingKey] = useState<string | null>(null);
+  const [prompt, setPrompt] = useState<"terjual" | "tersewa" | null>(null);
   const [, startTransition] = useTransition();
   const missing = state.requirements.filter((r) => !r.met);
 
@@ -139,7 +141,16 @@ export function PropertyPublication({
                   ) {
                     return;
                   }
-                  run(next, () => changeStatusAction(propertyId, next));
+                  run(
+                    next,
+                    () => changeStatusAction(propertyId, next),
+                    isAdmin && (next === "sold" || next === "rented")
+                      ? () => {
+                          router.refresh();
+                          setPrompt(next === "sold" ? "terjual" : "tersewa");
+                        }
+                      : undefined,
+                  );
                 }}
               >
                 {spinner(next)}
@@ -148,10 +159,24 @@ export function PropertyPublication({
             );
           })}
         </div>
-        {(state.status === "published" || state.status === "negotiating") && (
+        {isAdmin && (state.status === "sold" || state.status === "rented") && (
           <p className="text-xs text-muted-foreground">
-            Pencatatan komisi saat terjual/tersewa akan tersedia di menu Komisi.
+            Komisi transaksi ini bisa dicatat di{" "}
+            <a
+              href={`/admin/komisi/baru?properti=${propertyId}`}
+              className="text-primary underline"
+            >
+              menu Komisi
+            </a>
+            .
           </p>
+        )}
+        {prompt && (
+          <CommissionPrompt
+            propertyId={propertyId}
+            closedLabel={prompt}
+            onClose={() => setPrompt(null)}
+          />
         )}
       </section>
 

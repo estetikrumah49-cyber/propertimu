@@ -93,7 +93,7 @@ async function PropertyList({
         <EmptyState />
       ) : (
         <div className="rounded-xl border bg-background">
-          <PropertyTable rows={list.rows} showStaff={user.role === "admin"} />
+          <PropertyTable rows={list.rows} isAdmin={user.role === "admin"} />
         </div>
       )}
       <Pagination query={current} pageCount={list.pageCount} />
@@ -218,7 +218,8 @@ const dateFormat = new Intl.DateTimeFormat("id-ID", {
 });
 const countFormat = new Intl.NumberFormat("id-ID");
 
-function PropertyTable({ rows, showStaff }: { rows: AdminPropertyRow[]; showStaff: boolean }) {
+function PropertyTable({ rows, isAdmin }: { rows: AdminPropertyRow[]; isAdmin: boolean }) {
+  const showStaff = isAdmin;
   return (
     <Table className="min-w-[960px]">
       <TableHeader>
@@ -275,6 +276,7 @@ function PropertyTable({ rows, showStaff }: { rows: AdminPropertyRow[]; showStaf
                 title={row.title}
                 status={row.status}
                 mode={row.listingMode}
+                isAdmin={isAdmin}
               />
             </TableCell>
             {showStaff && (
