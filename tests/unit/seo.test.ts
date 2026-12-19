@@ -91,3 +91,17 @@ describe("formatPhoneDisplay", () => {
     expect(formatPhoneDisplay("abc")).toBe("abc");
   });
 });
+
+import { errorSummary } from "@/lib/log";
+describe("errorSummary", () => {
+  it("keeps the error kind but drops personal data", () => {
+    const e = Object.assign(
+      new Error(
+        '\nInvalid `prisma.inquiry.create()` invocation:\n{ phone: "6281234567890", message: "rahasia" }',
+      ),
+      { code: "P2009" },
+    );
+    expect(errorSummary(e)).toBe("Error P2009 Invalid `prisma.inquiry.create()` invocation:");
+    expect(errorSummary(new Error("Nomor 6281234567890 gagal"))).toBe("Error Nomor #### gagal");
+  });
+});

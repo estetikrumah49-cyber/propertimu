@@ -1,5 +1,6 @@
 "use server";
 
+import { logServerError } from "@/lib/log";
 import { getClientIpHash } from "@/lib/rate-limit";
 import { countSubmissionSpam, createOwnerSubmission } from "@/lib/services/owner-submissions";
 import {
@@ -53,7 +54,7 @@ export async function submitOwnerProperty(
       fields: { type: "Pilih jenis properti lain." },
     };
   } catch (error) {
-    console.error("submitOwnerProperty failed", error);
+    logServerError("submitOwnerProperty failed", error);
     return {
       status: "error",
       message: "Kiriman gagal. Coba lagi sebentar lagi atau hubungi kami via WhatsApp.",

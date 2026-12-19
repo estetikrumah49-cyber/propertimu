@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { logServerError } from "@/lib/log";
 import { recordListingEvent, type ListingEvent } from "@/lib/services/listing-stats";
 
 // Shared handler for the tracking endpoints. Always answers 204 (even on bad input or
@@ -22,7 +23,7 @@ export function trackHandler(event: ListingEvent) {
       const id = parseBody(await request.text());
       if (id) await recordListingEvent(event, id, request.headers);
     } catch (error) {
-      console.error(`track ${event} failed`, error);
+      logServerError(`track ${event} failed`, error);
     }
     return new Response(null, { status: 204 });
   };

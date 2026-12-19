@@ -1,5 +1,6 @@
 "use server";
 
+import { logServerError } from "@/lib/log";
 import { getClientIpHash } from "@/lib/rate-limit";
 import { countSpamAttempt, createInquiry } from "@/lib/services/inquiries";
 import { inquiryFormValues, inquirySchema, type InquiryField } from "@/lib/validators/inquiry";
@@ -46,7 +47,7 @@ export async function submitInquiry(
     }
     return { status: "error", message: "Properti ini sudah tidak menerima pertanyaan." };
   } catch (error) {
-    console.error("submitInquiry failed", error);
+    logServerError("submitInquiry failed", error);
     return {
       status: "error",
       message: "Pesan gagal terkirim. Coba lagi sebentar lagi atau hubungi kami via WhatsApp.",
