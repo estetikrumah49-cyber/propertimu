@@ -19,7 +19,8 @@
     "db:check": "echo SELECT 1; | prisma db execute --stdin",
     "db:seed-admin": "tsx prisma/seed-admin.ts",
     "db:setup-storage": "tsx prisma/setup-storage.ts",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:seed": "tsx prisma/seed.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.22",
@@ -43,6 +44,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/leaflet": "^1.9.23",
     "@types/node": "^24.19.5",

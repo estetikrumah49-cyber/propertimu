@@ -48,3 +48,8 @@ next-env.d.ts
 /supabase/.temp/
 
 .vercel
+
+# playwright
+/test-results/
+/playwright-report/
+/tests/e2e/.auth/
