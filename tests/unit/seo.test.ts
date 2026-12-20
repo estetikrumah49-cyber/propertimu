@@ -105,3 +105,28 @@ describe("errorSummary", () => {
     expect(errorSummary(new Error("Nomor 6281234567890 gagal"))).toBe("Error Nomor #### gagal");
   });
 });
+
+import { googleSiteVerification } from "@/lib/seo";
+describe("googleSiteVerification", () => {
+  const token = "AbCdEf0123456789_-xyzAbCdEf0123456789";
+  it("accepts the bare token or the whole meta tag", () => {
+    expect(googleSiteVerification(` ${token} `)).toBe(token);
+    expect(
+      googleSiteVerification(`<meta name="google-site-verification" content="${token}" />`),
+    ).toBe(token);
+  });
+  it("ignores empty or malformed values", () => {
+    expect(googleSiteVerification(undefined)).toBeUndefined();
+    expect(googleSiteVerification("")).toBeUndefined();
+    expect(googleSiteVerification('abc"><script>')).toBeUndefined();
+  });
+});
+
+import { hideTestFixtures } from "@/lib/test-fixtures";
+describe("hideTestFixtures", () => {
+  it("hides [E2E] listings unless the test server flag is set", () => {
+    expect(hideTestFixtures(undefined)).toEqual({ NOT: { title: { startsWith: "[E2E]" } } });
+    expect(hideTestFixtures("0")).toEqual({ NOT: { title: { startsWith: "[E2E]" } } });
+    expect(hideTestFixtures("1")).toEqual({});
+  });
+});

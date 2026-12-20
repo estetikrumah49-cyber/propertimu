@@ -4,6 +4,7 @@ import { propertyPath } from "@/lib/public-urls";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { citySlug } from "@/lib/regions/city-slugs";
 import { INQUIRY_LIMIT_PER_HOUR, type InquiryInput } from "@/lib/validators/inquiry";
+import { hideTestFixtures } from "@/lib/test-fixtures";
 
 // Saves a public inquiry (PRD FR-05). The lead goes to the listing's assigned staff
 // member; consent time and the hashed IP are recorded (PRD 9.3), never the raw IP.
@@ -25,7 +26,12 @@ export async function createInquiry(
   const db = getDb();
   // Only listings that still accept questions (the form is hidden on sold/rented).
   const property = await db.property.findFirst({
-    where: { id: input.propertyId, deletedAt: null, status: { in: ["published", "negotiating"] } },
+    where: {
+      id: input.propertyId,
+      deletedAt: null,
+      status: { in: ["published", "negotiating"] },
+      ...hideTestFixtures(),
+    },
     select: { id: true, assignedToId: true, listingMode: true, type: true, city: true, slug: true },
   });
   if (!property) return { ok: false, reason: "unavailable" };

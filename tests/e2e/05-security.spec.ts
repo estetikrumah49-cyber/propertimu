@@ -58,7 +58,7 @@ test("panel admin (form listing dan peta) tanpa pelanggaran CSP", async ({ page 
 
   await page.goto("/admin/properti");
   await page
-    .getByRole("link", { name: /\[DUMMY\]/ })
+    .getByRole("link", { name: /\[E2E\] Rumah dijual/ })
     .first()
     .click();
   await expect(page).toHaveURL(/\/admin\/properti\/[0-9a-f-]{36}/);

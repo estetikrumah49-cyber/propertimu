@@ -8,8 +8,18 @@ export default async function globalTeardown(): Promise<void> {
   const sb = supabaseAdmin();
   const like = `${MARK}%`;
   try {
+    // Storage objects are not removed by the row cascade.
+    const images = await db.query<{ storage_path: string }>(
+      `SELECT i.storage_path FROM property_images i JOIN properties p ON p.id = i.property_id
+       WHERE p.title LIKE $1`,
+      [like],
+    );
+    const paths = images.rows.map((r) => r.storage_path);
+    if (paths.length > 0) await sb.storage.from("property-images").remove(paths);
+
     const inquiries = await db.query(`DELETE FROM inquiries WHERE name LIKE $1`, [like]);
     const listings = await db.query(`DELETE FROM properties WHERE title LIKE $1`, [like]);
+    await db.query(`DELETE FROM owners WHERE full_name LIKE $1`, [like]);
     const limits = await db.query(`DELETE FROM rate_limits WHERE key LIKE $1`, [
       `%${hashIp(E2E_IP)}%`,
     ]);
@@ -25,7 +35,7 @@ export default async function globalTeardown(): Promise<void> {
       await sb.auth.admin.deleteUser(id);
     }
     console.log(
-      `E2E cleanup: ${inquiries.rowCount} inquiries, ${listings.rowCount} listings, ` +
+      `E2E cleanup: ${inquiries.rowCount} inquiries, ${paths.length} photos, ${listings.rowCount} listings, ` +
         `${limits.rowCount} rate-limit rows, ${ids.size} users`,
     );
   } finally {

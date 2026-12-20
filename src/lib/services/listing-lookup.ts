@@ -1,5 +1,6 @@
 import "server-only";
 import { getDb } from "@/lib/db";
+import { hideTestFixtures } from "@/lib/test-fixtures";
 
 // Minimal lookup for the Proxy (PRD 10.1): find a public listing by short_id so the
 // detail URL can answer 404 or 301 to the canonical path before the page renders.
@@ -18,6 +19,7 @@ export async function findPublicListingRoute(shortId: string): Promise<ListingRo
       shortId,
       deletedAt: null,
       status: { in: ["published", "negotiating", "sold", "rented"] },
+      ...hideTestFixtures(),
     },
     select: { slug: true, listingMode: true, type: true, city: true },
   });

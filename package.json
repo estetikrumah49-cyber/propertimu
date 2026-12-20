@@ -20,7 +20,8 @@
     "db:seed-admin": "tsx prisma/seed-admin.ts",
     "db:setup-storage": "tsx prisma/setup-storage.ts",
     "db:seed": "tsx prisma/seed.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "docs:screenshots": "playwright test -c playwright.docs.config.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.22",

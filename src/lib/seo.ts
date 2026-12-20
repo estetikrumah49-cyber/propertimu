@@ -139,3 +139,14 @@ export function listingJsonLd(p: {
     },
   };
 }
+
+/**
+ * Token of Google Search Console's HTML-tag verification. Accepts the bare token or the
+ * whole <meta> tag Google shows; anything else is ignored so a typo cannot break the page.
+ */
+export function googleSiteVerification(raw: string | undefined): string | undefined {
+  const value = raw?.trim();
+  if (!value) return undefined;
+  const token = /content=["']([^"']+)["']/.exec(value)?.[1] ?? value;
+  return /^[A-Za-z0-9_-]{20,100}$/.test(token) ? token : undefined;
+}

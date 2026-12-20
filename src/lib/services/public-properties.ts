@@ -14,6 +14,7 @@ import { propertyPath } from "@/lib/public-urls";
 import { cityDisplayName, citySlug } from "@/lib/regions";
 import { getPropertyImageUrl } from "@/lib/storage";
 import type { Certificate } from "@/lib/validators/property-form";
+import { hideTestFixtures } from "@/lib/test-fixtures";
 
 // Public listing data (PRD FR-01, FR-02). Only columns that are safe for the public are
 // selected (PRD 9.2): never owner, internal, document or commission data, never staff
@@ -84,6 +85,7 @@ function listedWhere(types: Types): Prisma.PropertyWhereInput {
     deletedAt: null,
     status: { in: [...LISTED_STATUSES] },
     type: { in: types.map((t) => t.code) },
+    ...hideTestFixtures(),
   };
 }
 
@@ -421,6 +423,7 @@ export async function getPublicPropertyDetail(
       deletedAt: null,
       status: { in: [...DETAIL_STATUSES] },
       type: { in: types.map((t) => t.code) },
+      ...hideTestFixtures(),
     },
     select: detailSelect,
   });

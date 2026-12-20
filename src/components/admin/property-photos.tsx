@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import {
   ArrowLeftIcon,
@@ -107,6 +108,7 @@ export function PropertyPhotos({
   propertyId: string;
   initialPhotos: PhotoView[];
 }) {
+  const router = useRouter();
   const [photos, setPhotos] = useState(initialPhotos);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -125,6 +127,8 @@ export function PropertyPhotos({
     if (result.ok) {
       setPhotos(result.photos);
       photoCount.current = result.photos.length;
+      // Other tabs (Publikasi requirements) render from server data.
+      router.refresh();
       return true;
     }
     setError(result.error);
@@ -137,6 +141,7 @@ export function PropertyPhotos({
   async function processQueue(items: { key: string; file: File }[]) {
     if (uploading.current) return;
     uploading.current = true;
+    let uploaded = false;
     for (const { key, file } of items) {
       try {
         updateItem(key, { status: "compressing" });
@@ -149,6 +154,7 @@ export function PropertyPhotos({
           setPhotos(result.photos);
           photoCount.current = result.photos.length;
           setQueue((q) => q.filter((item) => item.key !== key));
+          uploaded = true;
         } else {
           updateItem(key, { status: "error", error: result.error });
         }
@@ -160,6 +166,7 @@ export function PropertyPhotos({
       }
     }
     uploading.current = false;
+    if (uploaded) router.refresh();
   }
 
   function addFiles(list: FileList | null) {

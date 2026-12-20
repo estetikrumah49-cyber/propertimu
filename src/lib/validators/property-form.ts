@@ -194,7 +194,9 @@ const rawSchema = z.object({
     message: "Pilih sertifikat dari daftar",
   }),
   facilities: z.string().max(5000),
-  attributes: z.record(z.string(), z.string().max(500)),
+  // A controlled input (e.g. the Rupiah deposit) that was never touched is undefined: treat
+  // it as empty instead of failing with a raw type error.
+  attributes: z.record(z.string(), z.string().max(500).optional().transform((v) => v ?? "")),
   province: z.string().trim().max(100),
   city: z.string().trim().max(100),
   district: z.string().trim().max(100),

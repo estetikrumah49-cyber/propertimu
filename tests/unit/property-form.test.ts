@@ -202,3 +202,16 @@ describe("location fields", () => {
     expect(values).toMatchObject({ latitude: "-6.3911", longitude: "106.8197", addressPublic: "" });
   });
 });
+
+describe("untouched controlled attribute inputs", () => {
+  it("treats an undefined deposit (kontrakan) as not filled in", () => {
+    const values = {
+      ...emptyPropertyForm("kontrakan"),
+      title: "Kontrakan 2 kamar dekat kampus",
+      attributes: { deposit: undefined },
+    } as unknown as PropertyFormValues; // the browser form really sends undefined here
+    const r = propertyFormSchema.safeParse(values);
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.attributes).not.toHaveProperty("deposit");
+  });
+});

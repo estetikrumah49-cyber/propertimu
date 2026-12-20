@@ -1,6 +1,7 @@
 import "server-only";
 import { getDb } from "@/lib/db";
 import { consumeRateLimit, getClientIpHash } from "@/lib/rate-limit";
+import { hideTestFixtures } from "@/lib/test-fixtures";
 
 // Public counters (PRD FR-04, 6): view_count and wa_click_count. One count per visitor
 // (hashed IP) per listing per window, so reloads and repeated clicks do not inflate them.
@@ -28,6 +29,7 @@ export async function recordListingEvent(
       id: propertyId,
       deletedAt: null,
       status: { in: ["published", "negotiating", "sold", "rented"] },
+      ...hideTestFixtures(),
     },
     data: { [field]: { increment: 1 } },
   });
